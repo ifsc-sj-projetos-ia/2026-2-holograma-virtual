@@ -4,7 +4,7 @@ import { Canvas } from "@react-three/fiber";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 
-import { objetosIniciais } from "@/lib/interacao";
+import { CATALOGO } from "@/lib/catalogo";
 import { MAPEAMENTO_CARDBOARD } from "@/lib/mapeamento";
 import { novaSessao, type SessaoMaos } from "@/lib/sessaoMaos";
 import type { V3 } from "@/lib/tipos";
@@ -18,7 +18,6 @@ import { useCamera } from "./useCamera";
 import { useRastreador } from "./useRastreador";
 import styles from "./CenaCardboard.module.css";
 
-const OBJETOS = objetosIniciais();
 const POSICAO_CABECA: V3 = [0, 0.6, 4.2];
 
 type EventoOrientacao = typeof DeviceOrientationEvent & { requestPermission?: () => Promise<"granted" | "denied"> };
@@ -28,7 +27,7 @@ type EventoOrientacao = typeof DeviceOrientationEvent & { requestPermission?: ()
  * cena em tela dividida e giroscópio. Toque na tela para abrir/fechar as configurações.
  */
 export default function CenaCardboard() {
-  const sessaoRef = useRef<SessaoMaos>(novaSessao(MAPEAMENTO_CARDBOARD));
+  const sessaoRef = useRef<SessaoMaos>(novaSessao(MAPEAMENTO_CARDBOARD, CATALOGO));
   const cabecaRef = useRef<EstadoCabeca>({ leitura: null, alphaZero: 0 });
   const { video, setVideo, cameras, cameraId, ligar, trocar, ligada, zoom, aplicarZoom, stream } =
     useCamera(false, "holograma.cardboard.camera");
@@ -100,7 +99,7 @@ export default function CenaCardboard() {
         onClick={() => iniciado && setPainel((v) => !v)}
       >
         <Cenario tipo="ar" />
-        <Objetos objetos={OBJETOS} sessaoRef={sessaoRef} />
+        <Objetos objetos={CATALOGO} sessaoRef={sessaoRef} />
         <MaoVisual indice={0} sessaoRef={sessaoRef} espessura={0.7} />
         <MaoVisual indice={1} sessaoRef={sessaoRef} espessura={0.7} />
         <CabecaEstereo posicao={POSICAO_CABECA} cabecaRef={cabecaRef} sessaoRef={sessaoRef} estereo={estereo} />

@@ -3,7 +3,7 @@
 import { Canvas } from "@react-three/fiber";
 import { useRef, useState } from "react";
 
-import { objetosIniciais } from "@/lib/interacao";
+import { CATALOGO } from "@/lib/catalogo";
 import { MAPEAMENTO_PC, type ModoProfundidade } from "@/lib/mapeamento";
 import { novaSessao, type SessaoMaos } from "@/lib/sessaoMaos";
 import Cenario from "./cena/Cenario";
@@ -15,11 +15,10 @@ import { useCamera } from "./useCamera";
 import { useRastreador } from "./useRastreador";
 import styles from "./CenaPC.module.css";
 
-const OBJETOS = objetosIniciais();
 
 /** Modo PC: webcam frontal, cenário virtual escuro e mãos holográficas. */
 export default function CenaPC() {
-  const sessaoRef = useRef<SessaoMaos>(novaSessao(MAPEAMENTO_PC));
+  const sessaoRef = useRef<SessaoMaos>(novaSessao(MAPEAMENTO_PC, CATALOGO));
   const { video, setVideo, cameras, cameraId, ligar, trocar, ligada } = useCamera(true, "holograma.camera");
   const r = useRastreador(sessaoRef);
   const [erro, setErro] = useState<string | null>(null);
@@ -52,7 +51,7 @@ export default function CenaPC() {
 
       <Canvas shadows camera={{ position: [0, 0.7, 5.2], fov: 50 }} className={styles.canvas}>
         <Cenario tipo="sala" />
-        <Objetos objetos={OBJETOS} sessaoRef={sessaoRef} />
+        <Objetos objetos={CATALOGO} sessaoRef={sessaoRef} />
         <MaoVisual indice={0} sessaoRef={sessaoRef} />
         <MaoVisual indice={1} sessaoRef={sessaoRef} />
         {iniciado && video && r.rastreador && (

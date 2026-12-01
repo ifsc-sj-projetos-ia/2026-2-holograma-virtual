@@ -1,7 +1,7 @@
 import type { Classificador } from "./classificador";
 import { FiltroGesto } from "./estabilidade";
 import { LIMITES_PADRAO } from "./fisica";
-import { Interacao, type MaoEntrada } from "./interacao";
+import { Interacao, PRIMITIVOS, type DefinicaoObjeto, type MaoEntrada } from "./interacao";
 import {
   anguloMao, centroPegada, centroPinca, pontoParaMundo, profundidade, sinalProfundidade, type ConfigMapeamento,
 } from "./mapeamento";
@@ -50,9 +50,9 @@ export interface SessaoMaos {
   quadros: number[];
 }
 
-export function novaSessao(cfg: ConfigMapeamento): SessaoMaos {
+export function novaSessao(cfg: ConfigMapeamento, objetos: DefinicaoObjeto[] = PRIMITIVOS): SessaoMaos {
   return {
-    interacao: new Interacao(LIMITES_PADRAO),
+    interacao: new Interacao(LIMITES_PADRAO, objetos),
     maos: [],
     filtros: new Map(),
     suavizadores: new Map(),

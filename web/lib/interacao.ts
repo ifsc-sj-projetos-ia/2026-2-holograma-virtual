@@ -3,12 +3,27 @@ import { GESTOS_DE_SEGURAR, type Gesto, type V3 } from "./tipos";
 
 export type FormaObjeto = "cubo" | "esfera" | "cilindro" | "toro" | "cone";
 
-export interface Objeto extends CorpoFisico {
+/** Definição de um objeto da cena (dados puros; ver lib/catalogo.ts). */
+export interface DefinicaoObjeto {
   id: string;
-  forma: FormaObjeto;
+  forma: FormaObjeto;   // forma primitiva (usada se não houver modelo 3D, ou como reserva)
   cor: string;
+  pos: V3;
+  raio: number;         // raio de colisão/alcance
+  modelo?: string;      // caminho de um modelo GLB (opcional)
+  escalaModelo?: number;  // ajuste fino do tamanho do modelo (1 = diâmetro igual a 2 × raio)
+}
+
+export interface Objeto extends CorpoFisico, Omit<DefinicaoObjeto, "pos" | "raio"> {
   seguradoPor: string | null;
 }
+
+/** Formas primitivas: padrão da lógica e dos testes. */
+export const PRIMITIVOS: DefinicaoObjeto[] = [
+  { id: "cubo", forma: "cubo", cor: "#4fc3f7", pos: [-1.3, 0.6, 0], raio: 0.35 },
+  { id: "esfera", forma: "esfera", cor: "#ff8a65", pos: [0, 0.9, 0], raio: 0.35 },
+  { id: "toro", forma: "toro", cor: "#ba68c8", pos: [1.3, 0.6, 0], raio: 0.38 },
+];
 
 /** Uma mão neste quadro, já no espaço do mundo. */
 export interface MaoEntrada {
@@ -47,13 +62,16 @@ const sub = (a: V3, b: V3): V3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 const add = (a: V3, b: V3): V3 => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
 const dist = (a: V3, b: V3) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 
-export function objetosIniciais(): Objeto[] {
-  const base = { vel: [0, 0, 0] as V3, rot: 0, velAng: 0, escala: 1, seguradoPor: null };
-  return [
-    { ...base, id: "cubo", forma: "cubo", cor: "#4fc3f7", pos: [-1.3, 0.6, 0], vel: [0, 0, 0], raio: 0.35 },
-    { ...base, id: "esfera", forma: "esfera", cor: "#ff8a65", pos: [0, 0.9, 0], vel: [0, 0, 0], raio: 0.35 },
-    { ...base, id: "toro", forma: "toro", cor: "#ba68c8", pos: [1.3, 0.6, 0], vel: [0, 0, 0], raio: 0.38 },
-  ];
+export function objetosIniciais(defs: DefinicaoObjeto[] = PRIMITIVOS): Objeto[] {
+  return defs.map((d) => ({
+    ...d,
+    pos: [...d.pos] as V3,
+    vel: [0, 0, 0] as V3,
+    rot: 0,
+    velAng: 0,
+    escala: 1,
+    seguradoPor: null,
+  }));
 }
 
 /**
@@ -65,16 +83,18 @@ export function objetosIniciais(): Objeto[] {
  * Não depende de React nem de three.js, para poder ser testada.
  */
 export class Interacao {
-  objetos: Objeto[] = objetosIniciais();
+  objetos: Objeto[];
   private maos = new Map<string, EstadoMao>();
   escalando: EstadoEscala | null = null;
   /** Progresso (0..1) do gesto de reiniciar, para a interface. */
   progressoReinicio = 0;
 
-  constructor(private limites: Limites = LIMITES_PADRAO) {}
+  constructor(private limites: Limites = LIMITES_PADRAO, private defs: DefinicaoObjeto[] = PRIMITIVOS) {
+    this.objetos = objetosIniciais(defs);
+  }
 
   reiniciar(): void {
-    this.objetos = objetosIniciais();
+    this.objetos = objetosIniciais(this.defs);
     for (const m of this.maos.values()) m.segurando = null;
     this.escalando = null;
   }

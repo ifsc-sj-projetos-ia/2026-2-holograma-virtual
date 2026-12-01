@@ -126,6 +126,19 @@ describe("detecção e física desacopladas", () => {
   });
 });
 
+describe("catálogo de objetos", () => {
+  it("aceita outro catálogo e reinicia para ele (sem compartilhar posições)", () => {
+    const defs = [{ id: "moeda", forma: "cilindro" as const, cor: "#fff", pos: [0, 0, 0] as V3, raio: 0.3, modelo: "/m.glb" }];
+    const it_ = new Interacao(undefined, defs);
+    expect(it_.objetos.map((o) => o.id)).toEqual(["moeda"]);
+    it_.objetos[0].pos[0] = 5;
+    it_.reiniciar();
+    expect(it_.objetos[0].pos[0]).toBe(0);
+    expect(defs[0].pos[0]).toBe(0);
+    expect(it_.objetos[0].modelo).toBe("/m.glb");
+  });
+});
+
 describe("reiniciar e física", () => {
   it("apontar por 2 s reinicia a cena", () => {
     const it_ = new Interacao();
