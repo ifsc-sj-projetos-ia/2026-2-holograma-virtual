@@ -107,7 +107,13 @@ export function processarDeteccao(s: SessaoMaos, r: ResultadoDeteccao, classific
       return s.paraMundo([w[0] + desloc[0], w[1] + desloc[1], w[2] + desloc[2]]);
     };
 
-    const pega = mundo(gesto === "PINCA" ? centroPinca(pts) : centroPegada(pts));
+    // Segurando (punho ou pinça), o ponto de pegada é a pinça: meio das pontas do polegar e
+    // do indicador, onde o objeto deve ficar. Mão aberta: o centro da palma (cursor).
+    const segura = gesto === "PINCA" || gesto === "PUNHO";
+    const pega = mundo(segura ? centroPinca(pts) : centroPegada(pts));
+    const pulso = mundo(pts[0]);
+    const dir: V3 = [pega[0] - pulso[0], pega[1] - pulso[1], pega[2] - pulso[2]];
+    const tam = Math.hypot(dir[0], dir[1], dir[2]) || 1;
     const dzPonto = (p: PontoMao) => -sinalProfundidade(cfg) * (p.z ?? 0) * 3;
     entradas.push({
       id, gesto, pos: pega,
@@ -115,6 +121,7 @@ export function processarDeteccao(s: SessaoMaos, r: ResultadoDeteccao, classific
       giro: giroMao(pts, aspecto, cfg.espelhar),
       // pontas dos dedos + centro da palma: os pontos que empurram objetos
       contatos: [...PONTAS_DEDOS.map((k) => mundo(pts[k], dzPonto(pts[k]))), mundo(centroPegada(pts))],
+      direcao: [dir[0] / tam, dir[1] / tam, dir[2] / tam],
     });
     const anterior = s.maos.find((m) => m.id === id);
     visiveis.push({

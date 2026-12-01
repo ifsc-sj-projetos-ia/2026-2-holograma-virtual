@@ -36,6 +36,8 @@ export interface MaoEntrada {
   giro?: number;  // giro do antebraço, pela linha dos nós dos dedos em 3D (rad)
   gesto: Gesto;   // gesto já filtrado (estável)
   contatos?: V3[]; // pontos da mão que empurram objetos (pontas dos dedos e palma)
+  /** Direção unitária pulso → pontas dos dedos (no mundo). O objeto segurado fica à frente dos dedos. */
+  direcao?: V3;
 }
 
 interface EstadoMao {
@@ -83,6 +85,10 @@ export const TEMPO_REINICIO = 2;       // segundos apontando para reiniciar
 /** Uma mão que some por menos que isso (detecção falhou ao girar) continua segurando. */
 export const CARENCIA_SUMIU = 0.35;
 export const RAIO_CONTATO_MAO = 0.07;
+/** Quanto do raio do objeto fica à frente das pontas dos dedos (1 = a borda encosta nos dedos). */
+export const AFASTAMENTO_PEGADA = 0.85;
+/** Fração do caminho até a posição de pegada percorrida a cada leitura (desliza em ~150 ms). */
+export const SUAVIZACAO_PEGADA = 0.5;
 const ITERACOES_COLISAO = 2;
 
 const sub = (a: V3, b: V3): V3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
@@ -182,7 +188,14 @@ export class Interacao {
       } else if (m.segurando && !emEscala) {
         const obj = this.objeto(m.segurando);
         if (obj) {
-          obj.pos = add(e.pos, m.offset);
+          if (e.direcao) {
+            // O objeto vai para a frente das pontas dos dedos, deslizando (sem salto).
+            const r = obj.raio * obj.escala * AFASTAMENTO_PEGADA;
+            const alvo: V3 = [e.pos[0] + e.direcao[0] * r, e.pos[1] + e.direcao[1] * r, e.pos[2] + e.direcao[2] * r];
+            for (let i = 0; i < 3; i++) obj.pos[i] += (alvo[i] - obj.pos[i]) * SUAVIZACAO_PEGADA;
+          } else {
+            obj.pos = add(e.pos, m.offset);
+          }
           // Giro acumulado quadro a quadro (sem saltos em ±180°).
           obj.rot += difAngulo(e.angulo, m.anguloAnt);
           if (e.giro !== undefined && m.giroAnt !== null) obj.rotY += difAngulo(e.giro, m.giroAnt);

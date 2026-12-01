@@ -30,6 +30,22 @@ describe("segurar, mover, girar e soltar", () => {
     expect(esfera.vel).toEqual([0, 0, 0]);
   });
 
+  it("segurado, o objeto vai para a frente das pontas dos dedos (sem salto)", () => {
+    const it_ = new Interacao();
+    const esf = it_.objeto("esfera")!;
+    const p = [...esf.pos] as V3;
+    const dir: V3 = [0, 1, 0]; // dedos apontando para cima
+    const m = (g: Gesto): MaoEntrada => ({ id: "R", pos: p, angulo: 0, gesto: g, direcao: dir });
+    let t = rodar(it_, 0, 2, () => [m("ABERTA")]);
+    t = rodar(it_, t, 1, () => [m("PINCA")]);
+    const r = esf.raio * 0.85;
+    const y1 = esf.pos[1];
+    expect(y1).toBeLessThan(p[1] + r); // primeiro quadro: ainda deslizando
+    rodar(it_, t, 10, () => [m("PINCA")]);
+    expect(esf.pos[1]).toBeCloseTo(p[1] + r, 2);
+    expect(esf.pos[0]).toBeCloseTo(p[0], 5);
+  });
+
   it("não pega arrastando a mão já fechada por cima do objeto", () => {
     const it_ = new Interacao();
     const cubo = it_.objeto("cubo")!;

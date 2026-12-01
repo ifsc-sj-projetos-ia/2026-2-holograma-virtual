@@ -78,7 +78,7 @@ Outras opções no painel: GPU/CPU (a CPU foi cerca de 3x mais lenta: 143 ms) e 
 
 1. O MediaPipe devolve os 21 pontos da mão na imagem (x, y e uma profundidade relativa z por ponto).
 2. **Profundidade** da mão: estimada pelo tamanho aparente dela. Padrão "espelho": aproximar a mão da câmera a traz para perto de você. O modo "empurrar" fica como opção no painel.
-3. O ponto de pegada (palma, ou meio da pinça) vira um "cursor" 3D. Com `PUNHO` ou `PINCA`, **no instante em que a mão fecha** e perto de um objeto, o objeto é agarrado.
+3. O ponto de pegada vira um "cursor" 3D: o centro da palma com a mão aberta, e **a pinça (meio das pontas do polegar e do indicador)** com `PUNHO` ou `PINCA`. **No instante em que a mão fecha** perto de um objeto, ele é agarrado e desliza (cerca de 150 ms) para **a frente das pontas dos dedos**, com a borda encostando nelas, na direção pulso → dedos.
 4. **Segurar com histerese:** depois de pegar, o objeto só é solto com a mão **claramente aberta** (`ABERTA`). Ao girar a mão, o classificador pode ler `OUTRO`/`APONTAR` por alguns quadros, e isso não derruba mais o objeto. Se a detecção da mão falhar por menos de 0,35 s, ela continua segurando.
 5. **Rotação em dois eixos**, acumulada quadro a quadro (sem saltos em ±180°):
    - **giro no plano da imagem** (pulso → base do dedo médio) gira o objeto em Z;
