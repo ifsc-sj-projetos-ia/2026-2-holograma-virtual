@@ -98,3 +98,15 @@ def test_montar_propria_corrige_proporcao_e_aumenta(tmp_path):
     np.testing.assert_allclose(X, esperado, atol=1e-9)
     X_aum, y_aum = montar_propria(df, True, np.random.default_rng(0))
     assert len(y_aum) == 3 * len(y)
+
+
+def test_uma_sessao_valida_por_gravacao(tmp_path):
+    rng = np.random.default_rng(0)
+    bases = _bases(rng)
+    hagrid = _maos_sinteticas(bases, 4, 15, "hagrid", rng)
+    propria = _maos_sinteticas(bases, 1, 30, "propria", rng)
+    propria["sessao"] = "s1"
+    propria["gravacao"] = np.arange(len(propria)) % 4
+    res = experimentos_proprios(hagrid, propria, tmp_path)
+    assert res["validacao_pc"] == "por gravação (1 pessoa, 1 sessão)"
+    assert res["E4_pc"]["f1_macro"] > 0.9

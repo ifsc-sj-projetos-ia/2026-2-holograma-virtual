@@ -150,11 +150,16 @@ def experimentos_proprios(hagrid: pd.DataFrame, propria: pd.DataFrame, pasta: Pa
         pred = modelo_h.predict(X)
         res[f"E2_{dominio}"] = metricas(y, pred)
         figura_confusao(y, pred, f"E2 HaGRID → própria ({dominio})", pasta / f"e2_confusao_{dominio}.png")
+        # Unidade de validação: pessoa (o ideal); com uma pessoa só, sessão (arquivo); com uma
+        # sessão só, gravação (cada clipe de 10 s). Os dois últimos medem PERSONALIZAÇÃO para
+        # essa pessoa, não generalização para pessoas novas.
         coluna, res[f"validacao_{dominio}"] = "pessoa_id", "por pessoa"
-        if grupo["pessoa_id"].nunique() < 2 and "sessao" in grupo and grupo["sessao"].nunique() >= 2:
-            # Uma pessoa só: valida por sessão (treina numa gravação, testa noutra). Mede
-            # personalização para essa pessoa, não generalização para pessoas novas.
-            coluna, res[f"validacao_{dominio}"] = "sessao", "por sessão (1 pessoa)"
+        if grupo["pessoa_id"].nunique() < 2 and "sessao" in grupo:
+            if grupo["sessao"].nunique() >= 2:
+                coluna, res[f"validacao_{dominio}"] = "sessao", "por sessão (1 pessoa)"
+            else:
+                grupo = grupo.assign(clipe=grupo["sessao"].astype(str) + "/" + grupo["gravacao"].astype(str))
+                coluna, res[f"validacao_{dominio}"] = "clipe", "por gravação (1 pessoa, 1 sessão)"
         grupos = grupo[coluna].unique()
         if len(grupos) < 2:
             res[f"E3_{dominio}"] = res[f"E4_{dominio}"] = "precisa de ≥ 2 pessoas ou sessões"
@@ -183,6 +188,14 @@ def experimentos_proprios(hagrid: pd.DataFrame, propria: pd.DataFrame, pasta: Pa
         from sklearn.model_selection import KFold, cross_val_predict
         p5 = cross_val_predict(criar("mlp"), X, y, cv=KFold(5, shuffle=True, random_state=SEMENTE))
         res[f"E5_{dominio}_aleatoria"] = metricas(y, p5)
+    # Transferência entre domínios: HaGRID + coleta do PC → testado no celular. É o modelo
+    # que o app usava antes da coleta no celular.
+    dominios = set(propria["dominio"])
+    if {"pc", "cardboard"} <= dominios:
+        X_pc, y_pc = montar_propria(propria[propria["dominio"] == "pc"], True, rng)
+        X_c, y_c = montar_propria(propria[propria["dominio"] == "cardboard"], False, rng)
+        modelo = criar("mlp").fit(np.vstack([X_h, X_pc]), np.concatenate([y_h, y_pc]))
+        res["E4_pc_para_cardboard"] = metricas(y_c, modelo.predict(X_c))
     return res
 
 

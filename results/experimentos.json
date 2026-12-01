@@ -71,7 +71,79 @@
   },
   "coleta_propria": {
     "pessoas": 1,
-    "amostras": 13163,
+    "amostras": 21580,
+    "E2_cardboard": {
+      "acuracia": 0.7295948675299988,
+      "f1_macro": 0.7170163541049996,
+      "f1_por_gesto": {
+        "ABERTA": 0.919661733615222,
+        "PUNHO": 0.7770919067215364,
+        "PINCA": 0.6347878063359235,
+        "APONTAR": 0.8454981353223229,
+        "OUTRO": 0.4080421885299934
+      }
+    },
+    "validacao_cardboard": "por gravação (1 pessoa, 1 sessão)",
+    "E3_cardboard": {
+      "acuracia": 0.948318878460259,
+      "f1_macro": 0.9195604490639651,
+      "f1_por_gesto": {
+        "ABERTA": 0.9901912702305051,
+        "PUNHO": 0.9478260869565217,
+        "PINCA": 0.9501252562058756,
+        "APONTAR": 0.9693281402142162,
+        "OUTRO": 0.7403314917127072
+      }
+    },
+    "E4_cardboard": {
+      "acuracia": 0.9686349055482951,
+      "f1_macro": 0.9540438939907613,
+      "f1_por_gesto": {
+        "ABERTA": 0.9846230158730159,
+        "PUNHO": 0.9564924114671164,
+        "PINCA": 0.9811056682995102,
+        "APONTAR": 0.9845559845559846,
+        "OUTRO": 0.8634423897581792
+      }
+    },
+    "F1_por_grupo_de_teste_cardboard": {
+      "propria_p01_cardboard_20261201-1844/13, propria_p01_cardboard_20261201-1844/18, propria_p01_cardboard_20261201-1844/22, propria_p01_cardboard_20261201-1844/4, propria_p01_cardboard_20261201-1844/9": {
+        "E2": 0.654,
+        "E3": 0.787,
+        "E4": 0.792
+      },
+      "propria_p01_cardboard_20261201-1844/11, propria_p01_cardboard_20261201-1844/17, propria_p01_cardboard_20261201-1844/21, propria_p01_cardboard_20261201-1844/3, propria_p01_cardboard_20261201-1844/8": {
+        "E2": 0.651,
+        "E3": 0.787,
+        "E4": 0.783
+      },
+      "propria_p01_cardboard_20261201-1844/10, propria_p01_cardboard_20261201-1844/16, propria_p01_cardboard_20261201-1844/20, propria_p01_cardboard_20261201-1844/26, propria_p01_cardboard_20261201-1844/7": {
+        "E2": 0.753,
+        "E3": 0.704,
+        "E4": 0.969
+      },
+      "propria_p01_cardboard_20261201-1844/1, propria_p01_cardboard_20261201-1844/15, propria_p01_cardboard_20261201-1844/2, propria_p01_cardboard_20261201-1844/25, propria_p01_cardboard_20261201-1844/6": {
+        "E2": 0.456,
+        "E3": 0.557,
+        "E4": 0.563
+      },
+      "propria_p01_cardboard_20261201-1844/14, propria_p01_cardboard_20261201-1844/19, propria_p01_cardboard_20261201-1844/23, propria_p01_cardboard_20261201-1844/5": {
+        "E2": 0.433,
+        "E3": 0.588,
+        "E4": 0.738
+      }
+    },
+    "E5_cardboard_aleatoria": {
+      "acuracia": 0.9945348699061424,
+      "f1_macro": 0.9927720492769737,
+      "f1_por_gesto": {
+        "ABERTA": 0.9963244302866945,
+        "PUNHO": 0.9935352160598843,
+        "PINCA": 0.9946474284384454,
+        "APONTAR": 0.9975880366618427,
+        "OUTRO": 0.9817651349380014
+      }
+    },
     "E2_pc": {
       "acuracia": 0.7616044974549875,
       "f1_macro": 0.7597636483968785,
@@ -85,37 +157,37 @@
     },
     "validacao_pc": "por sessão (1 pessoa)",
     "E3_pc": {
-      "acuracia": 0.9175719820709565,
-      "f1_macro": 0.8699464127389597,
+      "acuracia": 0.9219782724302971,
+      "f1_macro": 0.8739791249176723,
       "f1_por_gesto": {
-        "ABERTA": 0.9592908732764281,
-        "PUNHO": 0.918552036199095,
-        "PINCA": 0.9276534983341266,
-        "APONTAR": 0.9589643380556913,
-        "OUTRO": 0.5852713178294574
+        "ABERTA": 0.9512314467460447,
+        "PUNHO": 0.931770749719056,
+        "PINCA": 0.9344046048686893,
+        "APONTAR": 0.9658392725485377,
+        "OUTRO": 0.5866495507060334
       }
     },
     "E4_pc": {
-      "acuracia": 0.9337537035630176,
-      "f1_macro": 0.9118499084917178,
+      "acuracia": 0.9352731140317557,
+      "f1_macro": 0.9142246608682274,
       "f1_por_gesto": {
-        "ABERTA": 0.9814560439560439,
-        "PUNHO": 0.9582704876822524,
-        "PINCA": 0.929746990911324,
-        "APONTAR": 0.9520019895548371,
-        "OUTRO": 0.7377740303541316
+        "ABERTA": 0.9848901098901099,
+        "PUNHO": 0.9559853284428143,
+        "PINCA": 0.9294848374132262,
+        "APONTAR": 0.9492373093273319,
+        "OUTRO": 0.7515257192676548
       }
     },
     "F1_por_grupo_de_teste_pc": {
       "propria_p01_pc_sessao2": {
         "E2": 0.799,
-        "E3": 0.908,
-        "E4": 0.954
+        "E3": 0.912,
+        "E4": 0.96
       },
       "propria_p01_pc": {
         "E2": 0.641,
-        "E3": 0.756,
-        "E4": 0.791
+        "E3": 0.765,
+        "E4": 0.781
       }
     },
     "E5_pc_aleatoria": {
@@ -127,6 +199,17 @@
         "PINCA": 0.9973908918406073,
         "APONTAR": 0.9987434028650415,
         "OUTRO": 0.9866539561487131
+      }
+    },
+    "E4_pc_para_cardboard": {
+      "acuracia": 0.8693121064512297,
+      "f1_macro": 0.8444798838803983,
+      "f1_por_gesto": {
+        "ABERTA": 0.9624365482233502,
+        "PUNHO": 0.794061667301104,
+        "PINCA": 0.8465657741559953,
+        "APONTAR": 0.9530032671525509,
+        "OUTRO": 0.6663321625689914
       }
     }
   }
