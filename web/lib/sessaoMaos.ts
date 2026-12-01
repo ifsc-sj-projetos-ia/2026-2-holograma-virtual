@@ -1,6 +1,6 @@
 import type { Classificador } from "./classificador";
 import { FiltroGesto } from "./estabilidade";
-import { LIMITES_PADRAO } from "./fisica";
+import { LIMITES_PADRAO, type Limites } from "./fisica";
 import { Interacao, PRIMITIVOS, type DefinicaoObjeto, type MaoEntrada } from "./interacao";
 import {
   anguloMao, centroPegada, centroPinca, giroMao, pontoParaMundo, profundidade, sinalProfundidade, type ConfigMapeamento,
@@ -53,9 +53,16 @@ export interface SessaoMaos {
 /** Pontas (4, 8, 12, 16, 20), falanges do meio (6, 10, 14, 18) e nós dos dedos (5, 9, 13, 17). */
 const PONTOS_CONTATO = [4, 8, 12, 16, 20, 6, 10, 14, 18, 5, 9, 13, 17];
 
-export function novaSessao(cfg: ConfigMapeamento, objetos: DefinicaoObjeto[] = PRIMITIVOS): SessaoMaos {
+/** Objetos, limites e gravidade iniciais (um cenário de lib/catalogo.ts serve). */
+export interface CenaInicial {
+  objetos: DefinicaoObjeto[];
+  limites?: Limites;
+  gravidade?: number;
+}
+
+export function novaSessao(cfg: ConfigMapeamento, cena: CenaInicial = { objetos: PRIMITIVOS }): SessaoMaos {
   return {
-    interacao: new Interacao(LIMITES_PADRAO, objetos),
+    interacao: new Interacao(cena.limites ?? LIMITES_PADRAO, cena.objetos, cena.gravidade ?? 1),
     maos: [],
     filtros: new Map(),
     suavizadores: new Map(),

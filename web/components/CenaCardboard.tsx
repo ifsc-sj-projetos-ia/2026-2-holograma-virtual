@@ -4,8 +4,8 @@ import { Canvas } from "@react-three/fiber";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 
-import { CATALOGO, CENARIOS, type IdCenario } from "@/lib/catalogo";
 import { MAPEAMENTO_CARDBOARD } from "@/lib/mapeamento";
+import { CENARIOS as CENARIOS_INICIAIS } from "@/lib/catalogo";
 import { novaSessao, type SessaoMaos } from "@/lib/sessaoMaos";
 import type { V3 } from "@/lib/tipos";
 import CabecaEstereo, { type EstadoCabeca } from "./cena/CabecaEstereo";
@@ -16,7 +16,9 @@ import Objetos from "./cena/Objetos";
 import Piscina from "./cena/Piscina";
 import { emTelaCheia, entrarModoImersivo, manterTelaLigada } from "@/lib/imersivo";
 import { ControleZoom, PainelRastreamento, SeletorCamera } from "./Controles";
+import SeletorCenario from "./SeletorCenario";
 import { useCamera } from "./useCamera";
+import { cenarioDaUrl, useCenario } from "./useCenario";
 import { useRastreador } from "./useRastreador";
 import styles from "./CenaCardboard.module.css";
 
@@ -29,7 +31,9 @@ type EventoOrientacao = typeof DeviceOrientationEvent & { requestPermission?: ()
  * cena em tela dividida e giroscópio. Toque na tela para abrir/fechar as configurações.
  */
 export default function CenaCardboard() {
-  const sessaoRef = useRef<SessaoMaos>(novaSessao(MAPEAMENTO_CARDBOARD, CATALOGO));
+  const [inicial] = useState(() => cenarioDaUrl());
+  const sessaoRef = useRef<SessaoMaos>(novaSessao(MAPEAMENTO_CARDBOARD, CENARIOS_INICIAIS[inicial]));
+  const { cenario, trocar: trocarCenario } = useCenario(sessaoRef, inicial);
   const cabecaRef = useRef<EstadoCabeca>({ leitura: null, alphaZero: 0 });
   const { video, setVideo, cameras, cameraId, ligar, trocar, ligada, zoom, aplicarZoom, stream } =
     useCamera(false, "holograma.cardboard.camera");
@@ -38,7 +42,6 @@ export default function CenaCardboard() {
   const [painel, setPainel] = useState(false);
   const [giroscopio, setGiroscopio] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
-  const [cenario, setCenario] = useState<IdCenario>("objetos");
   const liberarTela = useRef<(() => void) | null>(null);
   const [telaCheia, setTelaCheia] = useState(false);
 
@@ -48,11 +51,6 @@ export default function CenaCardboard() {
     return () => document.removeEventListener("fullscreenchange", aoMudar);
   }, []);
 
-  function trocarCenario() {
-    const novo: IdCenario = cenario === "objetos" ? "piscina" : "objetos";
-    sessaoRef.current.interacao.trocarCenario(CENARIOS[novo].objetos, CENARIOS[novo].limites);
-    setCenario(novo);
-  }
 
   useEffect(() => {
     const aoMudar = (e: DeviceOrientationEvent) => {
@@ -118,8 +116,8 @@ export default function CenaCardboard() {
         onClick={() => iniciado && setPainel((v) => !v)}
       >
         <Cenario tipo="ar" />
-        {cenario === "piscina" && <Piscina />}
-        <Objetos objetos={CENARIOS[cenario].objetos} sessaoRef={sessaoRef} />
+        {cenario.id === "piscina" && <Piscina />}
+        <Objetos key={cenario.id} objetos={cenario.objetos} sessaoRef={sessaoRef} />
         <MaoVisual indice={0} sessaoRef={sessaoRef} espessura={0.7} />
         <MaoVisual indice={1} sessaoRef={sessaoRef} espessura={0.7} />
         <CabecaEstereo posicao={POSICAO_CABECA} cabecaRef={cabecaRef} sessaoRef={sessaoRef} estereo={estereo} />
@@ -145,6 +143,7 @@ export default function CenaCardboard() {
             girar o pulso gira, abrir a mão em movimento arremessa, 🤏 com as duas mãos redimensiona.
           </p>
           <p className={styles.aviso}>⚠️ Use sentado ou em área livre: o Cardboard tapa a visão ao redor. Faça pausas se sentir enjoo.</p>
+          <SeletorCenario valor={cenario.id} onChange={trocarCenario} />
           <SeletorCamera cameras={cameras} cameraId={cameraId} onChange={(id) => trocar(id).catch((e) => setErro(String(e)))} />
           <button onClick={iniciar} disabled={!video}>Entrar no Cardboard</button>
           <p className={styles.privacidade}>🔒 A câmera é processada só no celular; nada é enviado ou salvo.</p>
@@ -160,13 +159,14 @@ export default function CenaCardboard() {
           <PainelRastreamento r={r} compacto />
           <SeletorCamera cameras={cameras} cameraId={cameraId} onChange={(id) => trocar(id).catch((e) => setErro(String(e)))} />
           <ControleZoom zoom={zoom} onChange={(v) => aplicarZoom(v).catch((e) => setErro(String(e)))} />
+          <SeletorCenario valor={cenario.id} onChange={trocarCenario} />
           <div className={styles.botoes}>
             {!telaCheia && <button onClick={() => void entrarModoImersivo()}>Tela cheia</button>}
             <button onClick={() => setEstereo((v) => !v)}>{estereo ? "Tela única" : "Tela dividida"}</button>
             <button onClick={recentralizar} disabled={!giroscopio} title="a direção para onde você olha vira a frente">
               Recentralizar
             </button>
-            <button onClick={trocarCenario}>Cenário: {CENARIOS[cenario].nome}</button>
+            
             <button onClick={() => sessaoRef.current.interacao.reiniciar()}>Reiniciar objetos</button>
             <button onClick={() => setPainel(false)}>Fechar</button>
           </div>

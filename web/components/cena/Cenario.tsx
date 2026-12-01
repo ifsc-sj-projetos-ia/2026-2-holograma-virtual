@@ -1,6 +1,6 @@
 "use client";
 
-import { ContactShadows, Grid } from "@react-three/drei";
+import { ContactShadows, Grid, Stars } from "@react-three/drei";
 
 import { LIMITES_PADRAO } from "@/lib/fisica";
 
@@ -8,14 +8,21 @@ import { LIMITES_PADRAO } from "@/lib/fisica";
  * "sala": fundo escuro com grade ciano (modo PC: a mão se destaca por contraste).
  * "ar": fundo transparente (modo Cardboard: a câmera aparece atrás) e grade discreta.
  */
-export default function Cenario({ tipo }: { tipo: "sala" | "ar" }) {
+export default function Cenario({ tipo, fundo = "#0b1120", estrelas = false }: {
+  tipo: "sala" | "ar";
+  /** Cor do fundo no modo "sala" (cada cenário pode ter a sua). */
+  fundo?: string;
+  /** Céu estrelado (Sistema Solar, só no modo "sala": no Cardboard o fundo é a câmera). */
+  estrelas?: boolean;
+}) {
   const chao = LIMITES_PADRAO.chao;
   return (
     <>
       {tipo === "sala" && (
         <>
-          <color attach="background" args={["#0b1120"]} />
-          <fog attach="fog" args={["#0b1120", 7, 18]} />
+          <color attach="background" args={[fundo]} />
+          <fog attach="fog" args={[fundo, 7, 18]} />
+          {estrelas && <Stars radius={40} depth={30} count={2500} factor={3} fade speed={0.5} />}
         </>
       )}
       <ambientLight intensity={tipo === "ar" ? 0.9 : 0.55} />

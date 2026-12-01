@@ -13,6 +13,14 @@ export interface DefinicaoObjeto {
   raio: number;         // raio de colisão/alcance
   modelo?: string;      // caminho de um modelo GLB (opcional)
   escalaModelo?: number;  // ajuste fino do tamanho do modelo (1 = diâmetro igual a 2 × raio)
+  animacao?: string;    // animação do GLB tocada em laço (ex.: "idle")
+  textura?: string;     // textura equirretangular para a forma primitiva (planetas)
+  anel?: string;        // textura do anel (Saturno)
+  brilhaSozinho?: boolean; // tem luz própria (o Sol)
+  montagem?: string;    // conjunto com peças (lib/montagens.ts)
+  explodivel?: boolean; // duas pinças abrem o conjunto (vista explodida) em vez de escalar
+  /** Nome e curiosidade mostrados ao apontar (e lidos em voz alta). */
+  info?: { titulo: string; texto: string };
 }
 
 export interface Objeto extends CorpoFisico, Omit<DefinicaoObjeto, "pos" | "raio"> {
@@ -125,14 +133,19 @@ export class Interacao {
   progressoReinicio = 0;
 
 
-  constructor(private limites: Limites = LIMITES_PADRAO, private defs: DefinicaoObjeto[] = PRIMITIVOS) {
+  constructor(
+    private limites: Limites = LIMITES_PADRAO,
+    private defs: DefinicaoObjeto[] = PRIMITIVOS,
+    private gravidade = 1,
+  ) {
     this.objetos = objetosIniciais(defs);
   }
 
-  /** Troca o conjunto de objetos e os limites do espaço (ex.: piscina de bolinhas). */
-  trocarCenario(defs: DefinicaoObjeto[], limites: Limites): void {
+  /** Troca o conjunto de objetos, os limites do espaço e a gravidade (0 = flutuam). */
+  trocarCenario(defs: DefinicaoObjeto[], limites: Limites, gravidade = 1): void {
     this.defs = defs;
     this.limites = limites;
+    this.gravidade = gravidade;
     this.reiniciar();
   }
 
@@ -239,7 +252,7 @@ export class Interacao {
   /** Avança só a física dos objetos soltos (quadros sem leitura nova das mãos). */
   simular(dt: number): void {
     for (const o of this.objetos) {
-      if (!o.seguradoPor) passoFisica(o, dt, this.limites);
+      if (!o.seguradoPor) passoFisica(o, dt, this.limites, this.gravidade);
     }
     this.resolverColisoes();
   }

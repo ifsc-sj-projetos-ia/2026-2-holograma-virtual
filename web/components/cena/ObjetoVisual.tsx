@@ -30,6 +30,8 @@ export function useAtualizarObjeto(
   obj: RefObject<THREE.Object3D | null>,
   materiais: () => THREE.MeshStandardMaterial[],
   inclinacao = 0.25,
+  /** Brilho próprio em repouso (o Sol brilha sempre). */
+  brilhoBase = 0.06,
 ) {
   useFrame(() => {
     const s = sessaoRef.current;
@@ -47,7 +49,7 @@ export function useAtualizarObjeto(
     alvo.scale.setScalar(o.escala);
     const alcancavel = s.maos.some((m) => m.alvo === id);
     for (const m of materiais()) {
-      m.emissiveIntensity = o.seguradoPor ? 0.5 : alcancavel ? 0.35 : 0.06;
+      m.emissiveIntensity = Math.max(brilhoBase, o.seguradoPor ? 0.5 : alcancavel ? 0.35 : 0.06);
     }
   });
 }
