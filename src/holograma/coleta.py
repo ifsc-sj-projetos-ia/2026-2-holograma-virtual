@@ -25,9 +25,12 @@ def validar(df: pd.DataFrame, origem: str = "") -> pd.DataFrame:
 
 
 def carregar_propria(pasta: Path = PASTA_LANDMARKS, padrao: str = "propria_*.csv") -> pd.DataFrame:
-    """Concatena os CSVs da coleta própria. Devolve um DataFrame vazio se não houver nenhum."""
+    """Concatena os CSVs da coleta própria. Devolve um DataFrame vazio se não houver nenhum.
+
+    Cada arquivo é uma sessão de gravação (coluna `sessao`, o nome do arquivo): com uma
+    pessoa só, a validação pode separar por sessão em vez de por pessoa."""
     arquivos = sorted(Path(pasta).glob(padrao))
     if not arquivos:
         return pd.DataFrame(columns=COLUNAS_OBRIGATORIAS)
-    partes = [validar(pd.read_csv(a, dtype={"pessoa_id": str}), a.name) for a in arquivos]
+    partes = [validar(pd.read_csv(a, dtype={"pessoa_id": str}), a.name).assign(sessao=a.stem) for a in arquivos]
     return pd.concat(partes, ignore_index=True)

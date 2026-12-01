@@ -130,6 +130,14 @@ def experimentos_proprios(hagrid: pd.DataFrame, propria: pd.DataFrame, pasta: Pa
         res[f"E2_{dominio}"] = metricas(y, pred)
         figura_confusao(y, pred, f"E2 HaGRID → própria ({dominio})", pasta / f"e2_confusao_{dominio}.png")
         n = len(np.unique(g))
+        if n < 2 and "sessao" in grupo:
+            # Uma pessoa só: valida por sessão (treina numa gravação, testa noutra). Mede
+            # personalização para essa pessoa, não generalização para pessoas novas.
+            g = xy(grupo.assign(pessoa_id=grupo["sessao"]))[2]
+            n = len(np.unique(g))
+            res[f"validacao_{dominio}"] = "por sessão (1 pessoa)" if n >= 2 else "por pessoa"
+        else:
+            res[f"validacao_{dominio}"] = "por pessoa"
         if n >= 2:
             p3, p4 = np.empty_like(y), np.empty_like(y)
             for tr, te in GroupKFold(min(5, n)).split(X, y, g):
@@ -143,7 +151,7 @@ def experimentos_proprios(hagrid: pd.DataFrame, propria: pd.DataFrame, pasta: Pa
             p5 = cross_val_predict(criar("mlp"), X, y, cv=KFold(5, shuffle=True, random_state=SEMENTE))
             res[f"E5_{dominio}_aleatoria"] = metricas(y, p5)
         else:
-            res[f"E3_{dominio}"] = res[f"E4_{dominio}"] = "precisa de ≥ 2 pessoas"
+            res[f"E3_{dominio}"] = res[f"E4_{dominio}"] = "precisa de ≥ 2 pessoas ou sessões"
     return res
 
 
@@ -182,7 +190,7 @@ def main(argv: list[str] | None = None) -> int:
         print("• E2–E4 pulados: nenhum CSV da coleta própria ainda")
     else:
         resultados["coleta_propria"] = r = experimentos_proprios(df, propria, args.saida)
-        print("✓ E2–E4:", {k: (v["f1_macro"] if isinstance(v, dict) else v) for k, v in r.items()})
+        print("✓ E2–E4:", {k: (round(v["f1_macro"], 3) if isinstance(v, dict) else v) for k, v in r.items()})
 
     (args.saida / "experimentos.json").write_text(json.dumps(resultados, indent=2, ensure_ascii=False))
     print(f"-> {args.saida / 'experimentos.json'}")

@@ -68,6 +68,19 @@ def test_experimentos_proprios_rodam_e_nao_escrevem_fora_da_pasta(tmp_path):
     assert (tmp_path / "e2_confusao_pc.png").exists()
 
 
+def test_uma_pessoa_com_duas_sessoes_valida_por_sessao(tmp_path):
+    rng = np.random.default_rng(0)
+    bases = _bases(rng)
+    hagrid = _maos_sinteticas(bases, 4, 15, "hagrid", rng)
+    propria = _maos_sinteticas(bases, 2, 10, "propria", rng)
+    propria["sessao"] = propria["pessoa_id"].map({p: f"sessao_{i}" for i, p in enumerate(propria["pessoa_id"].unique())})
+    propria["pessoa_id"] = "p01"
+    res = experimentos_proprios(hagrid, propria, tmp_path)
+    assert res["pessoas"] == 1
+    assert res["validacao_pc"] == "por sessão (1 pessoa)"
+    assert res["E4_pc"]["f1_macro"] > 0.9
+
+
 def test_montar_propria_corrige_proporcao_e_aumenta(tmp_path):
     """A coleta própria entra no treino na mesma escala da HaGRID (x × largura/altura)."""
     from holograma.normalizacao import features2d

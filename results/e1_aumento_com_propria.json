@@ -2,7 +2,7 @@
   "experimento": "E1_hagrid_train_para_test",
   "aumento": true,
   "pessoas_coleta_propria": 1,
-  "n_treino": 86031,
+  "n_treino": 115863,
   "n_teste": 10047,
   "modelos": {
     "regra": {
@@ -17,49 +17,49 @@
       }
     },
     "knn": {
-      "acuracia": 0.9857668955907236,
-      "f1_macro": 0.9853949879540173,
+      "acuracia": 0.9837762516173982,
+      "f1_macro": 0.9833212410071038,
       "f1_por_gesto": {
-        "ABERTA": 0.9933774834437086,
-        "PUNHO": 0.9929137140475198,
-        "PINCA": 0.9910880829015544,
-        "APONTAR": 0.9721413721413722,
-        "OUTRO": 0.9774542872359311
+        "ABERTA": 0.9921455146754857,
+        "PUNHO": 0.9904365904365905,
+        "PINCA": 0.9908864954432477,
+        "APONTAR": 0.9693454846727423,
+        "OUTRO": 0.9737921198074523
       },
       "segundos_treino": 0.3,
-      "ms_por_amostra_python": 0.1397
+      "ms_por_amostra_python": 0.1767
     },
     "rf": {
-      "acuracia": 0.9857668955907236,
-      "f1_macro": 0.9847072572376663,
+      "acuracia": 0.9842739126107296,
+      "f1_macro": 0.9833706059281662,
       "f1_por_gesto": {
-        "ABERTA": 0.9956350031178549,
-        "PUNHO": 0.9911949685534591,
+        "ABERTA": 0.9939846504874508,
+        "PUNHO": 0.9912170639899623,
         "PINCA": 0.9908789386401327,
-        "APONTAR": 0.9671790610718737,
-        "OUTRO": 0.9786483148050115
+        "APONTAR": 0.9652317880794702,
+        "OUTRO": 0.9755405884438143
       },
-      "segundos_treino": 38.1,
-      "ms_por_amostra_python": 0.0109
+      "segundos_treino": 64.9,
+      "ms_por_amostra_python": 0.0143
     },
     "mlp": {
-      "acuracia": 0.9868617497760526,
-      "f1_macro": 0.9861628222189829,
+      "acuracia": 0.986264556584055,
+      "f1_macro": 0.9856642621527255,
       "f1_por_gesto": {
-        "ABERTA": 0.995627732667083,
+        "ABERTA": 0.9929519071310116,
         "PUNHO": 0.9924812030075187,
-        "PINCA": 0.9914990669707651,
-        "APONTAR": 0.9716430358632193,
-        "OUTRO": 0.9795630725863284
+        "PINCA": 0.9935591107417411,
+        "APONTAR": 0.9712140175219024,
+        "OUTRO": 0.9781150723614543
       },
-      "segundos_treino": 9.8,
-      "ms_por_amostra_python": 0.002
+      "segundos_treino": 32.1,
+      "ms_por_amostra_python": 0.0034
     }
   },
   "vies_mlp": {
     "etnia": {
       "Asian": {
-        "acuracia": 0.9874686716791979,
+        "acuracia": 0.9924812030075187,
         "n": 399
       },
       "Black": {
@@ -71,21 +71,21 @@
         "n": 169
       },
       "White": {
-        "acuracia": 0.9873754922399814,
+        "acuracia": 0.987607134584202,
         "n": 8634
       },
       "desconhecido": {
-        "acuracia": 0.97,
+        "acuracia": 0.945,
         "n": 400
       }
     },
     "genero": {
       "female": {
-        "acuracia": 0.9900829426613775,
+        "acuracia": 0.98918139199423,
         "n": 5546
       },
       "male": {
-        "acuracia": 0.9828926905132193,
+        "acuracia": 0.9826705176627416,
         "n": 4501
       }
     }
