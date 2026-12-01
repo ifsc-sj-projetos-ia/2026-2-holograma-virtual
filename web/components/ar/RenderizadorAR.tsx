@@ -95,6 +95,8 @@ export default function RenderizadorAR({ sessaoRef, palcoRef, ceuRef, controleRe
     fundo: null as Fundo | null,
     olho: null as THREE.PerspectiveCamera | null,
     camera: null as THREE.PerspectiveCamera | null,
+    /** Alvo de desenho da sessão XR, guardado no INÍCIO do quadro (ver o useFrame de prioridade −1000). */
+    alvoXR: null as THREE.WebGLRenderTarget | null,
     estaveis: 0,
     quadros: 0,
     chaoY: null as number | null,
@@ -175,7 +177,10 @@ export default function RenderizadorAR({ sessaoRef, palcoRef, ceuRef, controleRe
       fundo.material.map = tex;
       fundo.material.needsUpdate = true;
     }
-    const alvoXR = gl.getRenderTarget();
+    // O alvo guardado no início do quadro: outros componentes (ex.: sombras do drei) desenham
+    // em alvos próprios e terminam com setRenderTarget(null), o que tiraria a cena da sessão.
+    const alvoXR = e.alvoXR;
+    gl.setRenderTarget(alvoXR);
     if (tex && camXR && rastreador && !rastreador.ocupado) {
       const W = LARGURA_DETECCAO;
       const H = Math.round((W * camXR.height) / camXR.width);
@@ -236,6 +241,11 @@ export default function RenderizadorAR({ sessaoRef, palcoRef, ceuRef, controleRe
     }
     dbg.desenhos++;
   };
+
+  // Roda ANTES de todos os outros useFrame: guarda o alvo que o three acabou de ligar à sessão XR.
+  useFrame((state) => {
+    ex.current.alvoXR = state.gl.xr.isPresenting ? state.gl.getRenderTarget() : null;
+  }, -1000);
 
   useFrame((state, delta, frame?: XRFrame) => {
     try {

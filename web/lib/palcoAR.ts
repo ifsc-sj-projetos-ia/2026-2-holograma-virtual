@@ -5,12 +5,14 @@ import type { V3 } from "./tipos";
  * Onde a cena do jogo fica no mundo real (modo AR).
  *
  * Escala: a física e o alcance foram calibrados no modo PC, onde a mão (pulso → base do dedo
- * médio) mede ≈ 0,11 × 3,4 ≈ 0,37 unidades. Uma mão real mede ≈ 9 cm, então 1 unidade ≈ 0,24 m.
- * Assim a mão real tem na cena o mesmo tamanho para o qual a física foi ajustada.
+ * médio) mede ≈ 0,11 × 3,4 ≈ 0,37 unidades; uma mão real mede ≈ 9 cm (≈ 0,24 m por unidade).
+ * Usamos um pouco menos (0,20): com 0,24 a cena tinha 1,25 m de largura e, no Cardboard (cada
+ * olho vê só a faixa central da câmera), os objetos das pontas ficavam fora da vista.
+ * A mão fica ~20% maior em unidades da cena: alcança e empurra com um pouco mais de folga.
  */
-export const METROS_POR_UNIDADE = 0.24;
+export const METROS_POR_UNIDADE = 0.2;
 /** O centro da mesa virtual fica a esta distância (horizontal) à frente dos olhos. */
-export const DISTANCIA_MESA = 0.5;
+export const DISTANCIA_MESA = 0.55;
 /** Altura inicial da mesa: esta distância abaixo dos olhos (ajustável com Mesa ↑/↓). */
 export const MESA_ABAIXO_DOS_OLHOS = 0.45;
 export const PASSO_ALTURA = 0.05;

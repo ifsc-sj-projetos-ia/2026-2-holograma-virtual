@@ -52,7 +52,8 @@ export default function Cenario({ tipo, fundo = "#0b1120", estrelas = false }: {
         infiniteGrid
       />
       )}
-      <ContactShadows position={[0, chao + 0.01, 0]} opacity={0.7} scale={10} blur={2} color="#000000" />
+      {/* Sombra de contato: no AR fica de fora (cara no celular e desenha fora do alvo da sessão). */}
+      {tipo !== "mesa" && <ContactShadows position={[0, chao + 0.01, 0]} opacity={0.7} scale={10} blur={2} color="#000000" />}
     </>
   );
 }
