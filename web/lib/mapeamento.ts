@@ -92,3 +92,15 @@ export function anguloMao(p: readonly PontoMao[], aspecto: number, espelhar: boo
   if (espelhar) dx = -dx;
   return Math.atan2(-dx, -dy);
 }
+
+/**
+ * Giro do antebraço ("girar a maçaneta"), em radianos: ângulo da linha dos nós dos dedos
+ * (base do indicador → base do mínimo) no plano horizontal x–z, usando a profundidade
+ * relativa que o MediaPipe dá a cada ponto. O giro no plano da imagem é `anguloMao`.
+ */
+export function giroMao(p: readonly PontoMao[], aspecto: number, espelhar: boolean): number {
+  let dx = (p[17].x - p[5].x) * aspecto;
+  const dz = ((p[17].z ?? 0) - (p[5].z ?? 0)) * aspecto;
+  if (espelhar) dx = -dx;
+  return Math.atan2(dz, dx);
+}

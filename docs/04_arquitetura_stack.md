@@ -76,14 +76,16 @@ Outras opções no painel: GPU/CPU (a CPU foi cerca de 3x mais lenta: 143 ms) e 
 
 ## Como mão e objeto se encontram
 
-1. O MediaPipe devolve a posição da mão na imagem, em x e y.
-2. A **profundidade** é estimada pelo tamanho aparente da mão. No modo PC, o padrão é **"espelho"**: aproximar a mão da câmera traz a mão para perto de você. O modo "empurrar" (aproximar = entrar na cena) foi testado e achado menos intuitivo, e fica como opção no painel.
-3. **Suavização (opcional, desligada por padrão):** um filtro *One Euro* (Casiez et al., 2012) pode tirar o tremor da mão parada, mas no teste de uso somou atraso.
-4. Esse ponto 3D vira um "cursor" na cena. Se o gesto for `PUNHO` ou `PINCA` e o cursor estiver a menos de um raio do objeto, o objeto é **agarrado**.
-5. Enquanto segura, o objeto segue o cursor e **gira** com o ângulo do pulso (vetor pulso → dedo médio).
-6. Quando o gesto vira `ABERTA`, o objeto é **solto** com a velocidade média da mão nos últimos 100 ms. Daí em diante a física assume.
-7. **Escala com duas mãos:** quando as duas mãos fazem `PINCA` sobre o mesmo objeto, guarda-se a distância inicial entre as pinças, `d0`. A cada quadro, a escala vira `escala0 × d/d0`, com suavização e limite de 0,3x a 3x. Soltar qualquer uma das mãos fixa o novo tamanho.
-8. Para o objeto não cair ou pular com um único quadro errado, o gesto passa por um **filtro de estabilidade** (o gesto precisa se manter por cerca de 3 quadros). Essa técnica já foi usada no projeto anterior.
+1. O MediaPipe devolve os 21 pontos da mão na imagem (x, y e uma profundidade relativa z por ponto).
+2. **Profundidade** da mão: estimada pelo tamanho aparente dela. Padrão "espelho": aproximar a mão da câmera a traz para perto de você. O modo "empurrar" fica como opção no painel.
+3. O ponto de pegada (palma, ou meio da pinça) vira um "cursor" 3D. Com `PUNHO` ou `PINCA`, **no instante em que a mão fecha** e perto de um objeto, o objeto é agarrado.
+4. **Segurar com histerese:** depois de pegar, o objeto só é solto com a mão **claramente aberta** (`ABERTA`). Ao girar a mão, o classificador pode ler `OUTRO`/`APONTAR` por alguns quadros, e isso não derruba mais o objeto. Se a detecção da mão falhar por menos de 0,35 s, ela continua segurando.
+5. **Rotação em dois eixos**, acumulada quadro a quadro (sem saltos em ±180°):
+   - **giro no plano da imagem** (pulso → base do dedo médio) gira o objeto em Z;
+   - **giro do antebraço**, "como uma maçaneta" (linha dos nós dos dedos no plano x–z, usando o z do MediaPipe), gira o objeto em Y.
+6. **Arremesso:** ao abrir a mão, o objeto sai com a velocidade média da mão nos últimos ~120 ms. Daí em diante, a física (gravidade, quique, paredes) assume.
+7. **Escala com duas mãos:** com `PINCA` nas duas mãos sobre o mesmo objeto, a escala vira `escala0 × d/d0` (0,3x–3x).
+8. **Filtro de estabilidade** do gesto (3 de 5 leituras) contra quadros isolados.
 
 ## Estrutura do repositório (prevista)
 

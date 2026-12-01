@@ -54,6 +54,24 @@ def montar(df: pd.DataFrame, aumento: bool, rng: np.random.Generator, com_grupos
     return (X[ok], y[ok], ids[ok]) if com_grupos else (X[ok], y[ok])
 
 
+def montar_propria(df: pd.DataFrame, aumento: bool, rng: np.random.Generator):
+    """Coleta própria (CSVs da página /coleta): aqui a proporção da câmera é conhecida.
+
+    Os pontos são levados para a mesma escala dos da HaGRID (x multiplicado por
+    largura/altura) antes do aumento de dados, para os dois conjuntos se misturarem.
+    """
+    p = pontos(df).copy()
+    p[:, :, 0] *= (df["largura"].to_numpy(float) / df["altura"].to_numpy(float))[:, None]
+    y = df["gesto"].map(GESTOS.index).to_numpy()
+    if aumento:
+        n = len(p)
+        p = aumentar(p, rng, copias=2)
+        y = np.tile(y, len(p) // n)
+    X = features2d(p)
+    ok = ~np.isnan(X).any(axis=1)
+    return X[ok], y[ok]
+
+
 # ---------------------------------------------------------------- modelos
 
 def prever_regra(X: np.ndarray) -> np.ndarray:
@@ -159,6 +177,8 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--sem-aumento", action="store_true")
     parser.add_argument("--nao-exportar", action="store_true")
+    parser.add_argument("--incluir-propria", action="store_true",
+                        help="soma a coleta própria (data/landmarks/propria_*.csv) ao treino (E4)")
     args = parser.parse_args(argv)
     rng = np.random.default_rng(SEMENTE)
 
@@ -172,10 +192,23 @@ def main(argv: list[str] | None = None) -> int:
     aumento = not args.sem_aumento
     X_tr, y_tr = montar(treino, aumento, rng)
     X_te, y_te = montar(teste, False, rng)
+    sufixo = "aumento" if aumento else "sem_aumento"
+    n_propria = 0
+    if args.incluir_propria:
+        from .coleta import carregar_propria
+
+        propria = carregar_propria()
+        if propria.empty:
+            print("Aviso: --incluir-propria sem CSVs em data/landmarks/propria_*.csv; treinando só com a HaGRID.")
+        else:
+            X_p, y_p = montar_propria(propria, aumento, rng)
+            X_tr, y_tr = np.vstack([X_tr, X_p]), np.concatenate([y_tr, y_p])
+            n_propria = int(propria["pessoa_id"].nunique())
+            sufixo += "_com_propria"
+            print(f"+ coleta própria: {len(propria)} mãos de {n_propria} pessoa(s)")
     print(f"Features de treino: {X_tr.shape} (aumento de dados: {'sim' if aumento else 'não'})")
 
-    sufixo = "aumento" if aumento else "sem_aumento"
-    resultados = {"experimento": "E1_hagrid_train_para_test", "aumento": aumento,
+    resultados = {"experimento": "E1_hagrid_train_para_test", "aumento": aumento, "pessoas_coleta_propria": n_propria,
                   "n_treino": int(len(y_tr)), "n_teste": int(len(y_te)), "modelos": {}}
     pred_regra = prever_regra(X_te)
     resultados["modelos"]["regra"] = metricas(y_te, pred_regra)

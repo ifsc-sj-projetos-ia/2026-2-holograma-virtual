@@ -66,3 +66,20 @@ def test_experimentos_proprios_rodam_e_nao_escrevem_fora_da_pasta(tmp_path):
     for chave in ("E2_pc", "E3_pc", "E4_pc", "E5_pc_aleatoria"):
         assert res[chave]["f1_macro"] > 0.9
     assert (tmp_path / "e2_confusao_pc.png").exists()
+
+
+def test_montar_propria_corrige_proporcao_e_aumenta(tmp_path):
+    """A coleta própria entra no treino na mesma escala da HaGRID (x × largura/altura)."""
+    from holograma.normalizacao import features2d
+    from holograma.treino import montar_propria
+
+    if not FIXTURE.exists():
+        pytest.skip("gere com `npm test` em web/")
+    (tmp_path / "propria_s01_pc.csv").write_text(FIXTURE.read_text())
+    df = carregar_propria(tmp_path)
+    X, y = montar_propria(df, False, np.random.default_rng(0))
+    assert X.shape == (10, 42)
+    esperado = features2d(df[COLUNAS_XY].to_numpy(float).reshape(-1, 21, 2), 640, 480)
+    np.testing.assert_allclose(X, esperado, atol=1e-9)
+    X_aum, y_aum = montar_propria(df, True, np.random.default_rng(0))
+    assert len(y_aum) == 3 * len(y)

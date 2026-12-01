@@ -203,7 +203,7 @@ export default function Coleta() {
           {fase.tipo === "contagem" && <>Prepare: <b>{NOMES_GESTO[fase.gesto]}</b> em {fase.restante}…</>}
           {fase.tipo === "gravando" && (
             <>🔴 Gravando <b style={{ color: CORES_GESTO[fase.gesto] }}>{NOMES_GESTO[fase.gesto]}</b> — {fase.restante} s.
-              Mexa a mão devagar: perto/longe, inclinada, um pouco de lado.</>
+              Mexa a mão devagar: perto e longe, vista de cima e de frente, girando o pulso.</>
           )}
           {fase.tipo === "parado" && (maosVisiveis ? "Mão detectada ✔. Escolha um gesto para gravar." : "Mostre uma mão para a câmera.")}
         </div>

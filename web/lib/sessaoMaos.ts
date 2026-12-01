@@ -3,7 +3,7 @@ import { FiltroGesto } from "./estabilidade";
 import { LIMITES_PADRAO } from "./fisica";
 import { Interacao, PRIMITIVOS, type DefinicaoObjeto, type MaoEntrada } from "./interacao";
 import {
-  anguloMao, centroPegada, centroPinca, pontoParaMundo, profundidade, sinalProfundidade, type ConfigMapeamento,
+  anguloMao, centroPegada, centroPinca, giroMao, pontoParaMundo, profundidade, sinalProfundidade, type ConfigMapeamento,
 } from "./mapeamento";
 import type { ModoRastreamento, ResultadoDeteccao } from "./rastreadorAssincrono";
 import { SuavizadorV3 } from "./suavizacao";
@@ -106,7 +106,11 @@ export function processarDeteccao(s: SessaoMaos, r: ResultadoDeteccao, classific
     };
 
     const pega = mundo(gesto === "PINCA" ? centroPinca(pts) : centroPegada(pts));
-    entradas.push({ id, gesto, pos: pega, angulo: anguloMao(pts, aspecto, cfg.espelhar) });
+    entradas.push({
+      id, gesto, pos: pega,
+      angulo: anguloMao(pts, aspecto, cfg.espelhar),
+      giro: giroMao(pts, aspecto, cfg.espelhar),
+    });
     const anterior = s.maos.find((m) => m.id === id);
     visiveis.push({
       id,

@@ -24,7 +24,7 @@ O problema de IA é **classificar o gesto da mão** (`ABERTA`, `PUNHO`, `PINCA`,
 
 | Gesto | Ação |
 |---|---|
-| ✊ punho ou 🤏 pinça perto de um objeto | segura (o objeto segue a mão e gira com o pulso) |
+| ✊ punho ou 🤏 pinça perto de um objeto | segura (o objeto segue a mão e gira com ela: no plano da tela e "como uma maçaneta") |
 | abrir a mão em movimento | arremessa (a velocidade da mão vira a do objeto) |
 | 🤏 com as duas mãos e afastar/aproximar | redimensiona (0,3x–3x) |
 | ☝️ parado por 2 s | reinicia a cena |
@@ -101,6 +101,9 @@ Grava o gesto de voluntários com ID anônimo e consentimento, **só as coordena
 - **E5 (vazamento):** na HaGRID, a divisão aleatória e a por pessoa dão o mesmo resultado (0,984 × 0,983), porque cada pessoa tem em mediana **1 mão** na amostra. O efeito aparece na coleta própria, onde cada pessoa grava centenas de quadros quase iguais. Por isso o código já compara as duas divisões nesses dados.
 - **Viés:** acurácia parecida entre os grupos de etnia estimados (0,989–0,994), mas com poucos exemplos fora do grupo majoritário (169–445 mãos).
 - **Limite deste resultado:** E1 é medido no espaço da HaGRID (câmera frontal, a distância). O número que vale para o uso real é o dos experimentos **E2–E4**, que dependem da coleta própria com voluntários (pendente).
+- **O teste de uso confirmou o limite:** com a **mão vista de cima** ou **girando**, o reconhecimento piora. Duas medidas:
+  - **na interação:** histerese ao segurar, para leituras incertas no meio do giro não derrubarem o objeto;
+  - **nos dados:** gravar essas posições na `/coleta` e retreinar com `python -m holograma.treino --incluir-propria`, que é o experimento E4.
 
 ### Desempenho no navegador (notebook de desenvolvimento, Chrome, GPU)
 
@@ -125,6 +128,7 @@ pip install -r requirements.txt && pip install -e .
 python -m pytest                  # testes
 python -m holograma.treino        # E1: avalia regra/kNN/RF/MLP e exporta web/public/modelo_gestos.json
 python -m holograma.experimentos  # E2–E5, proporção, ajuste e figura dos rótulos (~1 min)
+python -m holograma.treino --incluir-propria   # depois da coleta: treina com HaGRID + dados próprios e exporta para o app
 ```
 
 `python -m holograma.hagrid` só é necessário para **regerar** o CSV, e exige o `annotations.zip` da HaGRIDv2 em `data/external/hagrid/` (ver [data/README.md](data/README.md)).

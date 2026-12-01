@@ -1,6 +1,7 @@
 {
   "experimento": "E1_hagrid_train_para_test",
   "aumento": true,
+  "pessoas_coleta_propria": 0,
   "n_treino": 76374,
   "n_teste": 10047,
   "modelos": {
@@ -25,8 +26,8 @@
         "APONTAR": 0.9716430358632193,
         "OUTRO": 0.9809254680324974
       },
-      "segundos_treino": 0.3,
-      "ms_por_amostra_python": 0.0832
+      "segundos_treino": 0.6,
+      "ms_por_amostra_python": 0.2063
     },
     "rf": {
       "acuracia": 0.9864636209813875,
@@ -38,8 +39,8 @@
         "APONTAR": 0.9641367806505421,
         "OUTRO": 0.9787159190853122
       },
-      "segundos_treino": 27.8,
-      "ms_por_amostra_python": 0.0108
+      "segundos_treino": 49.8,
+      "ms_por_amostra_python": 0.0167
     },
     "mlp": {
       "acuracia": 0.988852393749378,
@@ -51,8 +52,8 @@
         "APONTAR": 0.9737609329446064,
         "OUTRO": 0.9822026431718062
       },
-      "segundos_treino": 11.2,
-      "ms_por_amostra_python": 0.002
+      "segundos_treino": 20.6,
+      "ms_por_amostra_python": 0.0021
     }
   },
   "vies_mlp": {

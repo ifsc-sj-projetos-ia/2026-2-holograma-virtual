@@ -27,7 +27,17 @@ Segue o cronograma da especificação (4 semanas). ✅ feito · 👤 depende de 
   - modelos 3D CC0;
   - interações (segurar, girar, arremessar, escalar com duas pinças, reiniciar).
 - ✅ Desempenho: modo **direto** (padrão, preferido no teste de uso) × modo **fluido** (Web Worker + predição).
-- 👤 ⏳ **Coleta própria** com 4 a 6 voluntários (cerca de 2 min no PC + 2 min no Cardboard cada) → `python -m holograma.experimentos` preenche E2–E4 e o E5 nos dados próprios.
+- ✅ Teste de uso no PC revelou dois problemas:
+  - o objeto caía ao girar a mão;
+  - a mão vista de cima era mal reconhecida.
+
+  Correções:
+  - **histerese** (só solta com mão aberta, com carência de 0,35 s se a detecção falhar);
+  - **rotação em dois eixos** (plano da imagem e antebraço);
+  - opção `--incluir-propria` no treino.
+- 👤 ⏳ **Coleta própria** com 4 a 6 voluntários (cerca de 2 min no PC e 2 min no Cardboard cada), **incluindo a mão vista de cima e girando**. Depois:
+  - `python -m holograma.experimentos` preenche E2–E4 e o E5;
+  - `python -m holograma.treino --incluir-propria` gera o modelo final do app.
 
 ## Semana 4: Finalização e apresentação
 - ✅ Notebook do Colab executado, com saídas e o botão "Abrir no Colab" (que funciona depois que o repositório existir na organização).

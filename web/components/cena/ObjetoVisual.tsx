@@ -41,7 +41,7 @@ export function useAtualizarObjeto(
     } else {
       alvo.position.set(...o.pos);
     }
-    alvo.rotation.set(inclinacao, o.rot * 0.3, o.rot);
+    alvo.rotation.set(inclinacao, o.rotY, o.rot);
     alvo.scale.setScalar(o.escala);
     const alcancavel = s.maos.some((m) => m.alvo === id);
     for (const m of materiais()) {

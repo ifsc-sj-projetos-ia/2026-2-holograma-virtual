@@ -16,6 +16,8 @@ export interface DefinicaoObjeto {
 
 export interface Objeto extends CorpoFisico, Omit<DefinicaoObjeto, "pos" | "raio"> {
   seguradoPor: string | null;
+  /** Rotação em torno do eixo vertical (girar o antebraço, como uma maçaneta). `rot` é o giro no plano da imagem. */
+  rotY: number;
 }
 
 /** Formas primitivas: padrão da lógica e dos testes. */
@@ -29,18 +31,28 @@ export const PRIMITIVOS: DefinicaoObjeto[] = [
 export interface MaoEntrada {
   id: string;
   pos: V3;      // ponto de pegada no mundo
-  angulo: number;
-  gesto: Gesto; // gesto já filtrado (estável)
+  angulo: number; // giro da mão no plano da imagem (rad)
+  giro?: number;  // giro do antebraço, pela linha dos nós dos dedos em 3D (rad)
+  gesto: Gesto;   // gesto já filtrado (estável)
 }
 
 interface EstadoMao {
   historico: { t: number; pos: V3; angulo: number }[];
   segurando: string | null;
   offset: V3;
-  angulo0: number;
-  rot0: number;
+  anguloAnt: number;
+  giroAnt: number | null;
+  vistaEm: number;
   apontarDesde: number | null;
   gestoAnterior: Gesto;
+}
+
+/** Diferença entre ângulos no intervalo (-π, π]: evita saltos quando o ângulo passa de ±180°. */
+export function difAngulo(a: number, b: number): number {
+  let d = a - b;
+  while (d > Math.PI) d -= 2 * Math.PI;
+  while (d <= -Math.PI) d += 2 * Math.PI;
+  return d;
 }
 
 interface EstadoEscala {
@@ -57,6 +69,8 @@ export const JANELA_VELOCIDADE = 0.12; // segundos usados para medir a velocidad
 export const FATOR_ARREMESSO = 1.2;
 export const VEL_MAX = 12;
 export const TEMPO_REINICIO = 2;       // segundos apontando para reiniciar
+/** Uma mão que some por menos que isso (detecção falhou ao girar) continua segurando. */
+export const CARENCIA_SUMIU = 0.35;
 
 const sub = (a: V3, b: V3): V3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 const add = (a: V3, b: V3): V3 => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
@@ -68,6 +82,7 @@ export function objetosIniciais(defs: DefinicaoObjeto[] = PRIMITIVOS): Objeto[] 
     pos: [...d.pos] as V3,
     vel: [0, 0, 0] as V3,
     rot: 0,
+    rotY: 0,
     velAng: 0,
     escala: 1,
     seguradoPor: null,
@@ -108,9 +123,9 @@ export class Interacao {
   atualizar(t: number, dt: number, entradas: MaoEntrada[], simularFisica = true): void {
     const vistas = new Set(entradas.map((e) => e.id));
 
-    // Mãos que sumiram: soltam o que seguravam.
+    // Mãos que sumiram há mais que a carência soltam o que seguravam.
     for (const [id, m] of this.maos) {
-      if (!vistas.has(id)) {
+      if (!vistas.has(id) && t - m.vistaEm > CARENCIA_SUMIU) {
         this.soltar(m, t);
         this.maos.delete(id);
       }
@@ -119,9 +134,13 @@ export class Interacao {
     for (const e of entradas) {
       let m = this.maos.get(e.id);
       if (!m) {
-        m = { historico: [], segurando: null, offset: [0, 0, 0], angulo0: 0, rot0: 0, apontarDesde: null, gestoAnterior: e.gesto };
+        m = {
+          historico: [], segurando: null, offset: [0, 0, 0], anguloAnt: e.angulo, giroAnt: e.giro ?? null,
+          vistaEm: t, apontarDesde: null, gestoAnterior: e.gesto,
+        };
         this.maos.set(e.id, m);
       }
+      m.vistaEm = t;
       m.historico.push({ t, pos: [...e.pos] as V3, angulo: e.angulo });
       while (m.historico.length > 2 && t - m.historico[0].t > JANELA_VELOCIDADE) m.historico.shift();
     }
@@ -134,13 +153,17 @@ export class Interacao {
       const segura = GESTOS_DE_SEGURAR.has(e.gesto);
       const emEscala = this.escalando?.maos.includes(e.id) ?? false;
 
-      if (m.segurando && !segura) {
+      // Histerese: só solta com a mão claramente ABERTA. Ao girar a mão, o classificador
+      // pode ler OUTRO/APONTAR por alguns quadros: isso não derruba o objeto.
+      if (m.segurando && e.gesto === "ABERTA") {
         this.soltar(m, t);
-      } else if (m.segurando && segura && !emEscala) {
+      } else if (m.segurando && !emEscala) {
         const obj = this.objeto(m.segurando);
         if (obj) {
           obj.pos = add(e.pos, m.offset);
-          obj.rot = m.rot0 + (e.angulo - m.angulo0);
+          // Giro acumulado quadro a quadro (sem saltos em ±180°).
+          obj.rot += difAngulo(e.angulo, m.anguloAnt);
+          if (e.giro !== undefined && m.giroAnt !== null) obj.rotY += difAngulo(e.giro, m.giroAnt);
           obj.vel = [0, 0, 0];
           obj.velAng = 0;
         }
@@ -154,10 +177,10 @@ export class Interacao {
           m.offset = sub(alvo.pos, e.pos);
           // aproxima o objeto da mão aos poucos: fica com metade do deslocamento inicial
           m.offset = [m.offset[0] * 0.5, m.offset[1] * 0.5, m.offset[2] * 0.5];
-          m.angulo0 = e.angulo;
-          m.rot0 = alvo.rot;
         }
       }
+      m.anguloAnt = e.angulo;
+      if (e.giro !== undefined) m.giroAnt = e.giro;
 
       if (e.gesto === "APONTAR" && !m.segurando) {
         m.apontarDesde ??= t;
@@ -237,8 +260,8 @@ export class Interacao {
         obj.seguradoPor = ent.id;
         m.segurando = obj.id;
         m.offset = sub(obj.pos, ent.pos);
-        m.angulo0 = ent.angulo;
-        m.rot0 = obj.rot;
+        m.anguloAnt = ent.angulo;
+        if (ent.giro !== undefined) m.giroAnt = ent.giro;
         return;
       }
     }

@@ -26,4 +26,15 @@ Gerado por `python -m holograma.hagrid`: 40.456 mãos de 11.343 pessoas, divisõ
 
 ## Coleta própria
 
-_A definir na Semana 2, com protocolo, consentimento e IDs anônimos (veja [docs/02_dados.md](../docs/02_dados.md))._
+Feita pela página **`/coleta`** do app: ID anônimo, consentimento obrigatório, 10 s por gravação, só as coordenadas da mão. O CSV baixado vai para `data/landmarks/propria_<id>_<pc|cardboard>.csv`.
+
+**Protocolo por pessoa (cerca de 2 min por domínio):** grave cada um dos 5 gestos ao menos uma vez e mexa a mão durante a gravação:
+- perto e longe da câmera;
+- **vista de frente e vista de cima**;
+- **girando o pulso** (como uma maçaneta).
+
+Essas são justamente as posições que a HaGRID (fotos de frente, a distância) cobre mal.
+
+**Uso:**
+- `python -m holograma.experimentos` mede E2–E4 e o E5;
+- `python -m holograma.treino --incluir-propria` treina o MLP com a HaGRID **mais** a coleta e exporta o modelo para o app.

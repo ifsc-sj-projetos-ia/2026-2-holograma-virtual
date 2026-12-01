@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { passoFisica, LIMITES_PADRAO } from "../fisica";
-import { ESCALA_MAX, Interacao, TEMPO_REINICIO, type MaoEntrada } from "../interacao";
+import { CARENCIA_SUMIU, difAngulo, ESCALA_MAX, Interacao, TEMPO_REINICIO, type MaoEntrada } from "../interacao";
 import type { Gesto, V3 } from "../tipos";
 
 const DT = 1 / 30;
@@ -15,7 +15,7 @@ function rodar(it: Interacao, t0: number, n: number, maos: (i: number) => MaoEnt
   return t;
 }
 
-const mao = (id: string, pos: V3, gesto: Gesto, angulo = 0): MaoEntrada => ({ id, pos, gesto, angulo });
+const mao = (id: string, pos: V3, gesto: Gesto, angulo = 0, giro?: number): MaoEntrada => ({ id, pos, gesto, angulo, giro });
 
 describe("segurar, mover, girar e soltar", () => {
   it("pega ao fechar a mão perto do objeto e o objeto segue a mão", () => {
@@ -37,6 +37,28 @@ describe("segurar, mover, girar e soltar", () => {
     const t = rodar(it_, 0, 3, () => [mao("R", longe, "PUNHO")]);
     rodar(it_, t, 3, () => [mao("R", cubo.pos, "PUNHO")]);
     expect(it_.segurando("R")).toBeNull();
+  });
+
+  it("gira no eixo vertical ao girar o antebraço (giro)", () => {
+    const it_ = new Interacao();
+    const cubo = it_.objeto("cubo")!;
+    const p = [...cubo.pos] as V3;
+    let t = rodar(it_, 0, 2, () => [mao("R", p, "ABERTA", 0, 0)]);
+    t = rodar(it_, t, 1, () => [mao("R", p, "PUNHO", 0, 0)]);
+    rodar(it_, t, 6, (i) => [mao("R", p, "PUNHO", 0, 0.2 * (i + 1))]);
+    expect(cubo.rotY).toBeCloseTo(1.2);
+    expect(cubo.rot).toBeCloseTo(0);
+  });
+
+  it("o giro acumulado não salta ao passar de 180°", () => {
+    expect(difAngulo(-3.1, 3.1)).toBeCloseTo(2 * Math.PI - 6.2);
+    const it_ = new Interacao();
+    const toro = it_.objeto("toro")!;
+    const p = [...toro.pos] as V3;
+    let t = rodar(it_, 0, 2, () => [mao("R", p, "ABERTA", 3.0)]);
+    t = rodar(it_, t, 1, () => [mao("R", p, "PINCA", 3.0)]);
+    rodar(it_, t, 1, () => [mao("R", p, "PINCA", -3.0)]); // +0,28 rad, não −6
+    expect(toro.rot).toBeCloseTo(2 * Math.PI - 6, 5);
   });
 
   it("gira junto com o pulso", () => {
@@ -62,13 +84,26 @@ describe("segurar, mover, girar e soltar", () => {
     expect(esfera.vel[0]).toBeGreaterThan(2);
   });
 
-  it("solta quando a mão some", () => {
+  it("solta quando a mão some por mais que a carência", () => {
     const it_ = new Interacao();
     const p = [...it_.objeto("cubo")!.pos] as V3;
     let t = rodar(it_, 0, 2, () => [mao("R", p, "ABERTA")]);
     t = rodar(it_, t, 2, () => [mao("R", p, "PUNHO")]);
-    rodar(it_, t, 1, () => []);
+    t = rodar(it_, t, 3, () => []); // ~0,1 s: ainda segura
+    expect(it_.objeto("cubo")!.seguradoPor).toBe("R");
+    rodar(it_, t, Math.ceil(CARENCIA_SUMIU * 30) + 1, () => []);
     expect(it_.objeto("cubo")!.seguradoPor).toBeNull();
+  });
+
+  it("histerese: leituras OUTRO/APONTAR no meio do giro não soltam; só ABERTA solta", () => {
+    const it_ = new Interacao();
+    const p = [...it_.objeto("esfera")!.pos] as V3;
+    let t = rodar(it_, 0, 2, () => [mao("R", p, "ABERTA")]);
+    t = rodar(it_, t, 1, () => [mao("R", p, "PINCA")]);
+    t = rodar(it_, t, 4, (i) => [mao("R", p, i % 2 ? "OUTRO" : "APONTAR")]);
+    expect(it_.segurando("R")).toBe("esfera");
+    rodar(it_, t, 1, () => [mao("R", p, "ABERTA")]);
+    expect(it_.segurando("R")).toBeNull();
   });
 });
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { MAPEAMENTO_PC, profundidade, pontoParaMundo } from "../mapeamento";
+import { giroMao, MAPEAMENTO_PC, profundidade, pontoParaMundo } from "../mapeamento";
 import { FiltroUmEuro, SuavizadorV3 } from "../suavizacao";
 import { maoSintetica } from "./maos";
 
@@ -44,5 +44,14 @@ describe("suavização (One Euro)", () => {
     let p: number[] = [];
     for (let i = 0; i <= 15; i++) p = s.filtrar([i * 0.2, 0, 0], i / 30); // 6 unidades/s
     expect(p[0]).toBeGreaterThan(3 * 0.8);
+  });
+});
+
+describe("giro do antebraço", () => {
+  it("nós dos dedos alinhados com a câmera = 0; mínimo mais longe = giro positivo", () => {
+    const p = aberta(0.1).map((q) => ({ ...q, z: 0 }));
+    expect(giroMao(p, 1, false)).toBeCloseTo(Math.atan2(0, p[17].x - p[5].x));
+    const girada = p.map((q, i) => (i === 17 ? { ...q, z: 0.05 } : q));
+    expect(giroMao(girada, 1, false)).toBeGreaterThan(giroMao(p, 1, false));
   });
 });
