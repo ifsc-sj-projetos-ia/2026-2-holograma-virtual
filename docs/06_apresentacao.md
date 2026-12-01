@@ -1,6 +1,8 @@
 # 6. Roteiro da apresentação (12 min + perguntas)
 
-Segue os tempos da especificação: pitch (2) + IA e dados (3) + demo (5) + resultados (3). Os slides correspondentes estão no deck "Holograma Virtual".
+Segue os tempos da especificação: pitch (2) + IA e dados (3) + demo (5) + resultados (3).
+
+**Slides (14):** <https://claude.ai/artifact/KU682vUwe8CTiY7ScqgHgj>. O link é privado até ser compartilhado pelo menu *Share*, e o deck pode ser exportado em .pptx ou PDF. Antes de apresentar, preencha **[Seu nome]** na capa e o **[link da Vercel]** no último slide.
 
 ## Antes de começar (checklist)
 - [ ] Notebook com o app aberto em `/pc`, webcam escolhida e câmera iniciada. Testar a iluminação.
