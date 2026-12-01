@@ -41,7 +41,7 @@ describe("coleta", () => {
   });
 
   it("nome do arquivo", () => {
-    expect(nomeArquivo("p03", "cardboard")).toBe("propria_p03_cardboard.csv");
+    expect(nomeArquivo("p03", "cardboard", new Date(2026, 11, 1, 18, 5))).toBe("propria_p03_cardboard_20261201-1805.csv");
   });
 });
 

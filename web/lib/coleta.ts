@@ -30,8 +30,14 @@ export function pessoaIdValido(id: string): boolean {
   return /^[a-z0-9]{2,12}$/.test(id);
 }
 
-export function nomeArquivo(pessoaId: string, dominio: Dominio): string {
-  return `propria_${pessoaId}_${dominio}.csv`;
+/**
+ * Nome do CSV: inclui data e hora, para cada sessão de gravação virar um arquivo próprio
+ * (o treino usa o arquivo como "sessão" quando há uma pessoa só — ver src/holograma/coleta.py).
+ */
+export function nomeArquivo(pessoaId: string, dominio: Dominio, quando: Date = new Date()): string {
+  const d = (n: number) => String(n).padStart(2, "0");
+  const carimbo = `${quando.getFullYear()}${d(quando.getMonth() + 1)}${d(quando.getDate())}-${d(quando.getHours())}${d(quando.getMinutes())}`;
+  return `propria_${pessoaId}_${dominio}_${carimbo}.csv`;
 }
 
 const num = (v: number) => (Number.isFinite(v) ? Number(v.toFixed(5)).toString() : "");

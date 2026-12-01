@@ -9,6 +9,7 @@ import {
 import { RastreadorAssincrono, type ResultadoDeteccao } from "@/lib/rastreadorAssincrono";
 import { GESTOS, type Gesto } from "@/lib/tipos";
 import { CORES_GESTO, LIGACOES, NOMES_GESTO } from "./cena/constantes";
+import { manterTelaLigada } from "@/lib/imersivo";
 import { SeletorCamera } from "./Controles";
 import { useCamera } from "./useCamera";
 import styles from "./Coleta.module.css";
@@ -74,6 +75,8 @@ export default function Coleta() {
   const gravandoRef = useRef<{ gesto: Gesto; gravacao: number; inicio: number } | null>(null);
   const gravacaoRef = useRef(0);
   const dadosRef = useRef({ pessoaId, dominio });
+  const liberarTela = useRef<(() => void) | null>(null);
+  useEffect(() => () => liberarTela.current?.(), []);
 
   useEffect(() => {
     dadosRef.current = { pessoaId, dominio };
@@ -113,6 +116,7 @@ export default function Coleta() {
       const r = new RastreadorAssincrono(aoDetectar);
       await Promise.all([r.iniciar("GPU", 1, "principal"), ligar()]);
       setRastreador(r);
+      liberarTela.current = await manterTelaLigada(); // a tela não apaga no meio da gravação
     } catch (e) {
       setErro(e instanceof Error ? e.message : String(e));
     }
@@ -178,9 +182,16 @@ export default function Coleta() {
           {pessoaId && !pessoaIdValido(pessoaId) && <p className={styles.erro}>Use de 2 a 12 letras minúsculas ou números.</p>}
           <fieldset className={styles.campo}>
             <legend>Onde a câmera está</legend>
-            <label><input type="radio" checked={dominio === "pc"} onChange={() => setDominio("pc")} /> PC (webcam de frente)</label>
-            <label><input type="radio" checked={dominio === "cardboard"} onChange={() => setDominio("cardboard")} /> Cardboard (câmera traseira do celular)</label>
+            <label><input type="radio" checked={dominio === "pc"} onChange={() => setDominio("pc")} /> Computador (webcam de frente)</label>
+            <label><input type="radio" checked={dominio === "cardboard"} onChange={() => setDominio("cardboard")} /> Celular (câmera traseira, como no modo Celular)</label>
           </fieldset>
+          {dominio === "cardboard" && (
+            <p className={styles.dicaCelular}>
+              <b>Como segurar:</b> celular na altura dos olhos com uma mão, câmera traseira para a frente. Faça os gestos com
+              a <b>outra mão</b>, à frente do celular, como se fosse pegar um objeto — a câmera vê as costas da mão, igual
+              ao uso real. Depois troque de mão e grave de novo.
+            </p>
+          )}
           <SeletorCamera cameras={cameras} cameraId={cameraId} onChange={(id) => trocar(id)} />
           <label className={styles.consentimento}>
             <input type="checkbox" checked={consentimento} onChange={(e) => setConsentimento(e.target.checked)} />
@@ -203,7 +214,9 @@ export default function Coleta() {
           {fase.tipo === "contagem" && <>Prepare: <b>{NOMES_GESTO[fase.gesto]}</b> em {fase.restante}…</>}
           {fase.tipo === "gravando" && (
             <>🔴 Gravando <b style={{ color: CORES_GESTO[fase.gesto] }}>{NOMES_GESTO[fase.gesto]}</b> — {fase.restante} s.
-              Mexa a mão devagar: perto e longe, vista de cima e de frente, girando o pulso.</>
+              {dominio === "cardboard"
+                ? "Mexa a mão devagar à frente do celular: perto e longe, para os lados, girando o pulso."
+                : "Mexa a mão devagar: perto e longe, vista de cima e de frente, girando o pulso."}</>
           )}
           {fase.tipo === "parado" && (maosVisiveis ? "Mão detectada ✔. Escolha um gesto para gravar." : "Mostre uma mão para a câmera.")}
         </div>
@@ -211,7 +224,7 @@ export default function Coleta() {
 
       {pronto && (
         <section className={styles.cartao}>
-          <h2>2. Grave cada gesto (participante {pessoaId}, {dominio})</h2>
+          <h2>2. Grave cada gesto (participante {pessoaId}, {dominio === "pc" ? "computador" : "celular"})</h2>
           <SeletorCamera cameras={cameras} cameraId={cameraId} onChange={(id) => trocar(id).catch((e) => setErro(String(e)))} />
           <div className={styles.gestos}>
             {GESTOS.map((g) => (
@@ -239,8 +252,9 @@ export default function Coleta() {
             </button>
           </div>
           <p className={styles.nota}>
-            Coloque o arquivo baixado em <code>data/landmarks/</code> do repositório e rode{" "}
-            <code>python -m holograma.experimentos</code>.
+            Envie o CSV baixado para quem treina o modelo. No repositório: coloque-o em <code>data/landmarks/</code> e rode{" "}
+            <code>python -m holograma.treino --incluir-propria</code> (treina e atualiza o app) e{" "}
+            <code>python -m holograma.experimentos</code> (mede o ganho).
           </p>
         </section>
       )}
