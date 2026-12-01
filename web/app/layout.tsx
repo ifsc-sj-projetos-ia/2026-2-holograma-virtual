@@ -15,6 +15,7 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   themeColor: "#000000",
+  viewportFit: "cover", // para as margens seguras (barra de notificações) valerem no celular
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

@@ -54,7 +54,8 @@ export default function Inicio() {
       </section>
 
       <p className={styles.gestos}>
-        punho ou pinça segura · girar o pulso gira · abrir a mão arremessa · duas pinças mudam o tamanho
+        o laser da mão mira · pinça ou punho segura, até de longe · girar o pulso gira · abrir a mão arremessa ·
+        apontar mostra informações · duas mãos afastando abrem peças e mudam o tamanho
       </p>
 
       <footer className={styles.rodape}>

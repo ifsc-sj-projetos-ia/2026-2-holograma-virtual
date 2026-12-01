@@ -1,23 +1,47 @@
 import * as THREE from "three";
 
 /**
- * Material da luva no estilo das mãos do Meta Quest: preto e branco — corpo escuro e
- * translúcido com contorno branco (efeito fresnel: quanto mais a superfície fica de lado
- * para quem olha, mais clara e opaca). A mão real continua visível por baixo (AR) e, no
- * escuro (PC/VR), aparece como uma silhueta com borda branca.
- * `cor` tinge só o contorno (branco = mão livre; levemente colorido ao segurar/apontar).
+ * Mão no estilo do Meta Quest (rastreamento de mãos): UMA silhueta cinza-azulada
+ * translúcida, sem juntas aparentes, com a borda um pouco mais clara e que some suavemente
+ * em direção ao pulso.
+ *
+ * A mão é feita de várias cápsulas que se sobrepõem. Para não aparecerem manchas nas
+ * sobreposições, ela é desenhada em duas passadas:
+ * 1. `criarPrepassLuva`: só grava a profundidade (sem cor) de todas as cápsulas;
+ * 2. `criarMaterialLuva`: pinta apenas a superfície da frente (profundidade igual à gravada),
+ *    em uma única camada translúcida.
  */
-export function criarMaterialLuva(cor = "#ffffff", opacidade = 1): THREE.ShaderMaterial {
+export const COR_LUVA = "#74879c";
+
+export function criarPrepassLuva(): THREE.MeshBasicMaterial {
+  return new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: true, transparent: true });
+}
+
+export interface UniformsLuva {
+  cor: { value: THREE.Color };
+  borda: { value: THREE.Color };
+  pulso: { value: THREE.Vector3 };
+  comprimento: { value: number };
+  opacidade: { value: number };
+}
+
+export function criarMaterialLuva(opacidade = 0.78): THREE.ShaderMaterial & { uniforms: UniformsLuva } {
   return new THREE.ShaderMaterial({
     uniforms: {
-      cor: { value: new THREE.Color(cor) },
+      cor: { value: new THREE.Color(COR_LUVA) },
+      borda: { value: new THREE.Color("#ffffff") },
+      pulso: { value: new THREE.Vector3() },
+      comprimento: { value: 1 },
       opacidade: { value: opacidade },
     },
     vertexShader: /* glsl */ `
       varying vec3 vNormal;
       varying vec3 vVista;
+      varying vec3 vMundo;
       void main() {
-        vec4 p = modelViewMatrix * vec4(position, 1.0);
+        vec4 mundo = modelMatrix * vec4(position, 1.0);
+        vMundo = mundo.xyz;
+        vec4 p = viewMatrix * mundo;
         vNormal = normalize(normalMatrix * normal);
         vVista = normalize(-p.xyz);
         gl_Position = projectionMatrix * p;
@@ -25,24 +49,23 @@ export function criarMaterialLuva(cor = "#ffffff", opacidade = 1): THREE.ShaderM
     `,
     fragmentShader: /* glsl */ `
       uniform vec3 cor;
+      uniform vec3 borda;
+      uniform vec3 pulso;
+      uniform float comprimento;
       uniform float opacidade;
       varying vec3 vNormal;
       varying vec3 vVista;
+      varying vec3 vMundo;
       void main() {
-        float borda = pow(1.0 - abs(dot(normalize(vNormal), normalize(vVista))), 2.5);
-        vec3 corpo = vec3(0.07);
-        vec3 c = mix(corpo, cor, smoothstep(0.15, 0.9, borda));
-        gl_FragColor = vec4(c, (0.42 + 0.58 * borda) * opacidade);
+        float fresnel = pow(1.0 - abs(dot(normalize(vNormal), normalize(vVista))), 2.0);
+        // some em direção ao pulso, como no Quest
+        float sumir = smoothstep(0.05, 0.85, distance(vMundo, pulso) / comprimento);
+        vec3 c = mix(cor, borda, fresnel * 0.55);
+        gl_FragColor = vec4(c, (0.66 + 0.3 * fresnel) * sumir * opacidade);
       }
     `,
     transparent: true,
     depthWrite: false,
-    side: THREE.FrontSide,
-  });
-}
-
-/** Muda a cor da luva (o gesto atual tinge levemente a mão). */
-export function pintarLuva(m: THREE.Material | THREE.Material[] | undefined, cor: string) {
-  const mat = m as THREE.ShaderMaterial | undefined;
-  mat?.uniforms?.cor?.value.set(cor);
+    depthFunc: THREE.LessEqualDepth,
+  }) as THREE.ShaderMaterial & { uniforms: UniformsLuva };
 }

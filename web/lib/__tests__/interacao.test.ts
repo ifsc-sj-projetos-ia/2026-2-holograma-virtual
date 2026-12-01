@@ -191,10 +191,13 @@ describe("catálogo de objetos", () => {
 });
 
 describe("reiniciar e física", () => {
-  it("apontar por 2 s reinicia a cena", () => {
+  it("as duas mãos apontando para o vazio por 3 s reiniciam a cena; uma só, não", () => {
     const it_ = new Interacao();
     it_.objeto("cubo")!.pos = [9, 9, 9];
-    rodar(it_, 0, Math.ceil(TEMPO_REINICIO / DT) + 2, () => [mao("R", [0, 0, 0], "APONTAR")]);
+    const n = Math.ceil(TEMPO_REINICIO / DT) + 2;
+    const t = rodar(it_, 0, n, () => [mao("R", [0, 0, 0], "APONTAR")]);
+    expect(it_.objeto("cubo")!.pos[0]).toBe(9);
+    rodar(it_, t, n, () => [mao("R", [0, 0, 0], "APONTAR"), mao("L", [0.5, 0, 0], "APONTAR")]);
     expect(it_.objeto("cubo")!.pos[0]).toBeLessThan(0);
   });
 

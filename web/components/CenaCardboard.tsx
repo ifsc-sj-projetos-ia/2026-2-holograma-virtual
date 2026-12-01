@@ -10,7 +10,10 @@ import { novaSessao, type SessaoMaos } from "@/lib/sessaoMaos";
 import type { V3 } from "@/lib/tipos";
 import CabecaEstereo, { type EstadoCabeca } from "./cena/CabecaEstereo";
 import Cenario from "./cena/Cenario";
+import CartaoInfo from "./cena/CartaoInfo";
+import LaserMao from "./cena/LaserMao";
 import Logica from "./cena/Logica";
+import { desbloquearVoz } from "@/lib/voz";
 import MaoVisual from "./cena/MaoVisual";
 import Objetos from "./cena/Objetos";
 import Piscina from "./cena/Piscina";
@@ -32,7 +35,7 @@ type EventoOrientacao = typeof DeviceOrientationEvent & { requestPermission?: ()
  */
 export default function CenaCardboard() {
   const [inicial] = useState(() => cenarioDaUrl());
-  const sessaoRef = useRef<SessaoMaos>(novaSessao(MAPEAMENTO_CARDBOARD, CENARIOS_INICIAIS[inicial]));
+  const sessaoRef = useRef<SessaoMaos>(novaSessao(MAPEAMENTO_CARDBOARD, CENARIOS_INICIAIS[inicial], POSICAO_CABECA));
   const { cenario, trocar: trocarCenario } = useCenario(sessaoRef, inicial);
   const cabecaRef = useRef<EstadoCabeca>({ leitura: null, alphaZero: 0 });
   const { video, setVideo, cameras, cameraId, ligar, trocar, ligada, zoom, aplicarZoom, stream } =
@@ -66,6 +69,7 @@ export default function CenaCardboard() {
     setErro(null);
     // Tudo que exige o toque do usuário vem ANTES do primeiro await (ver lib/imersivo.ts).
     const imersivo = entrarModoImersivo();
+    desbloquearVoz();
     // iPhone exige pedir permissão do giroscópio num toque; Android não.
     const Evento = (typeof DeviceOrientationEvent !== "undefined" ? DeviceOrientationEvent : undefined) as EventoOrientacao | undefined;
     const permissao = Evento?.requestPermission?.().catch(() => "denied");
@@ -120,6 +124,9 @@ export default function CenaCardboard() {
         <Objetos key={cenario.id} objetos={cenario.objetos} sessaoRef={sessaoRef} />
         <MaoVisual indice={0} sessaoRef={sessaoRef} espessura={0.7} />
         <MaoVisual indice={1} sessaoRef={sessaoRef} espessura={0.7} />
+        <LaserMao indice={0} sessaoRef={sessaoRef} />
+        <LaserMao indice={1} sessaoRef={sessaoRef} />
+        <CartaoInfo sessaoRef={sessaoRef} voz={cenario.voz} />
         <CabecaEstereo posicao={POSICAO_CABECA} cabecaRef={cabecaRef} sessaoRef={sessaoRef} estereo={estereo} />
         {iniciado && video && r.rastreador && <Logica video={video} rastreador={r.rastreador} sessaoRef={sessaoRef} />}
       </Canvas>

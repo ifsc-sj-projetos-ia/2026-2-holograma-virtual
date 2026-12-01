@@ -1,3 +1,4 @@
+import { raioDaMao, type Raio } from "./apontar";
 import type { Classificador } from "./classificador";
 import { FiltroGesto } from "./estabilidade";
 import { LIMITES_PADRAO, type Limites } from "./fisica";
@@ -18,6 +19,8 @@ export interface MaoVisivel {
   confianca: number;
   segurando: string | null;
   alvo: string | null; // objeto livre ao alcance (é destacado na cena)
+  /** Raio do olho pela ponta do indicador (o laser de apontar). */
+  raio: Raio;
   // leitura anterior da mesma mão, para a predição do modo fluido
   t: number;
   tAnterior: number | null;
@@ -46,6 +49,8 @@ export interface SessaoMaos {
   paraMundo: (v: V3) => V3;
   /** Posição exibida do ponto de pegada de cada mão (calculada por MaoVisual). */
   pegaExibida: Map<string, V3>;
+  /** Posição do olho (a câmera da cena), em unidades da cena: origem do raio de apontar. */
+  olho: V3;
   /**
    * Modo AR: converte a mão detectada (pixels + forma real em metros) direto em pontos da
    * cena, pela câmera real do quadro `t`. Quando devolve pontos, substitui o "palco" fixo do
@@ -66,7 +71,10 @@ export interface CenaInicial {
   gravidade?: number;
 }
 
-export function novaSessao(cfg: ConfigMapeamento, cena: CenaInicial = { objetos: PRIMITIVOS }): SessaoMaos {
+/** Olho padrão: a câmera do modo PC. */
+export const OLHO_PC: V3 = [0, 0.7, 5.2];
+
+export function novaSessao(cfg: ConfigMapeamento, cena: CenaInicial = { objetos: PRIMITIVOS }, olho: V3 = OLHO_PC): SessaoMaos {
   return {
     interacao: new Interacao(cena.limites ?? LIMITES_PADRAO, cena.objetos, cena.gravidade ?? 1),
     maos: [],
@@ -77,6 +85,7 @@ export function novaSessao(cfg: ConfigMapeamento, cena: CenaInicial = { objetos:
     suavizar: false,
     paraMundo: (v) => v,
     pegaExibida: new Map(),
+    olho: [...olho] as V3,
     ultimoVideo: -1,
     quadros: [],
   };
@@ -144,6 +153,12 @@ export function processarDeteccao(s: SessaoMaos, r: ResultadoDeteccao, classific
     const giro = projetados
       ? Math.atan2(-(pontos3d[17][2] - pontos3d[5][2]), pontos3d[17][0] - pontos3d[5][0])
       : giroMao(pts, aspecto, cfg.espelhar);
+    // Laser da mão: sai do meio da pinça (ou da ponta do indicador, ao apontar), na direção
+    // ombro → mão, como o raio das mãos do Meta Quest (lib/apontar.ts).
+    const origemLaser: V3 = gesto === "APONTAR"
+      ? pontos3d[8]
+      : [(pontos3d[4][0] + pontos3d[8][0]) / 2, (pontos3d[4][1] + pontos3d[8][1]) / 2, (pontos3d[4][2] + pontos3d[8][2]) / 2];
+    const raio = raioDaMao(s.olho, origemLaser);
     entradas.push({
       id, gesto, pos: pega,
       angulo: anguloMao(pts, aspecto, cfg.espelhar),
@@ -151,6 +166,7 @@ export function processarDeteccao(s: SessaoMaos, r: ResultadoDeteccao, classific
       // pontas, falanges do meio, nós dos dedos e centro da palma: os pontos que empurram
       contatos: [...PONTOS_CONTATO.map((k) => pontos3d[k]), palma],
       direcao: [dir[0] / tam, dir[1] / tam, dir[2] / tam],
+      raio,
     });
     const anterior = s.maos.find((m) => m.id === id);
     visiveis.push({
@@ -159,6 +175,7 @@ export function processarDeteccao(s: SessaoMaos, r: ResultadoDeteccao, classific
       confianca: bruto.confianca,
       segurando: null,
       alvo: null,
+      raio,
       pega,
       t: r.t,
       tAnterior: anterior?.t ?? null,
@@ -173,7 +190,7 @@ export function processarDeteccao(s: SessaoMaos, r: ResultadoDeteccao, classific
   s.interacao.atualizar(t, 0, entradas, false);
   for (const m of visiveis) {
     m.segurando = s.interacao.segurando(m.id);
-    m.alvo = m.segurando ? null : s.interacao.alvoAlcancavel(m.pega)?.id ?? null;
+    m.alvo = m.segurando ? null : s.interacao.alvoAlcancavel(m.pega)?.id ?? s.interacao.miraDe(m.id);
   }
   s.maos = visiveis;
 }

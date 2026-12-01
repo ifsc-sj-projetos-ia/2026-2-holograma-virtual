@@ -8,6 +8,8 @@ import { MAPEAMENTO_PC, type ModoProfundidade } from "@/lib/mapeamento";
 import { CENARIOS as CENARIOS_INICIAIS } from "@/lib/catalogo";
 import { novaSessao, type SessaoMaos } from "@/lib/sessaoMaos";
 import Cenario from "./cena/Cenario";
+import CartaoInfo from "./cena/CartaoInfo";
+import LaserMao from "./cena/LaserMao";
 import Logica from "./cena/Logica";
 import MaoVisual from "./cena/MaoVisual";
 import Objetos from "./cena/Objetos";
@@ -16,7 +18,9 @@ import { PainelRastreamento, SeletorCamera } from "./Controles";
 import SeletorCenario from "./SeletorCenario";
 import { useCamera } from "./useCamera";
 import { cenarioDaUrl, useCenario } from "./useCenario";
+import { useEmularMaos } from "./useEmularMaos";
 import { useRastreador } from "./useRastreador";
+import { desbloquearVoz } from "@/lib/voz";
 import styles from "./CenaPC.module.css";
 
 
@@ -27,6 +31,10 @@ export default function CenaPC() {
   const { cenario, trocar: trocarCenario } = useCenario(sessaoRef, inicial);
   const { video, setVideo, cameras, cameraId, ligar, trocar, ligada } = useCamera(true, "holograma.camera");
   const r = useRastreador(sessaoRef);
+  useEmularMaos(sessaoRef);
+  // Voz: segue o padrão do cenário (ligada nos infantis) até a pessoa escolher.
+  const [vozEscolhida, setVoz] = useState<boolean | null>(null);
+  const voz = vozEscolhida ?? cenario.voz;
   const [erro, setErro] = useState<string | null>(null);
   const [mostrarCamera, setMostrarCamera] = useState(false);
   const [modoZ, setModoZ] = useState<ModoProfundidade>(MAPEAMENTO_PC.profundidade);
@@ -34,6 +42,7 @@ export default function CenaPC() {
 
 
   async function iniciar() {
+    desbloquearVoz(); // no toque, antes de qualquer await
     setErro(null);
     try {
       await Promise.all([r.iniciar(), ligar()]);
@@ -63,6 +72,9 @@ export default function CenaPC() {
         <Objetos key={cenario.id} objetos={cenario.objetos} sessaoRef={sessaoRef} />
         <MaoVisual indice={0} sessaoRef={sessaoRef} />
         <MaoVisual indice={1} sessaoRef={sessaoRef} />
+        <LaserMao indice={0} sessaoRef={sessaoRef} />
+        <LaserMao indice={1} sessaoRef={sessaoRef} />
+        <CartaoInfo sessaoRef={sessaoRef} voz={voz} />
         {iniciado && video && r.rastreador && (
           <Logica video={video} rastreador={r.rastreador} sessaoRef={sessaoRef} />
         )}
@@ -73,8 +85,9 @@ export default function CenaPC() {
           <Link href="/" className={styles.voltar}>← início</Link>
           <h1>Computador</h1>
           <p>
-            Mostre as mãos para a webcam. Punho ou pinça segura, girar o pulso gira, abrir a mão em movimento arremessa e
-            duas pinças afastando mudam o tamanho.
+            Mostre as mãos para a webcam. O laser da mão mira; pinça ou punho segura (até de longe), girar o pulso gira e
+            abrir a mão em movimento arremessa. Apontar mostra informações; duas mãos afastando abrem peças e mudam o
+            tamanho.
           </p>
           <p className={styles.privacidade}>A imagem da câmera é processada só neste computador e nunca é enviada.</p>
           <SeletorCenario valor={cenario.id} onChange={trocarCenario} />
@@ -97,6 +110,7 @@ export default function CenaPC() {
           <div className={styles.botoes}>
             <SeletorCenario valor={cenario.id} onChange={trocarCenario} />
             <button onClick={() => sessaoRef.current.interacao.reiniciar()}>Reiniciar cena</button>
+            <button onClick={() => setVoz(!voz)}>voz: {voz ? "ligada" : "desligada"}</button>
             <button onClick={() => setMostrarCamera((v) => !v)}>{mostrarCamera ? "Ocultar" : "Mostrar"} webcam</button>
             <button
               title="espelho: aproximar a mão da câmera traz para perto de você · empurrar: aproximar entra na cena"

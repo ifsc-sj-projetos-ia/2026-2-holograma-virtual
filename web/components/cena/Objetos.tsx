@@ -7,6 +7,7 @@ import * as THREE from "three";
 
 import type { DefinicaoObjeto } from "@/lib/interacao";
 import type { SessaoMaos } from "@/lib/sessaoMaos";
+import Montagem from "./Montagem";
 import ObjetoVisual, { useAtualizarObjeto } from "./ObjetoVisual";
 
 /** Se o modelo 3D falhar ao carregar, mostra a forma primitiva no lugar. */
@@ -127,6 +128,7 @@ export default function Objetos({ objetos, sessaoRef }: { objetos: DefinicaoObje
     <>
       {objetos.map((d) => {
         const primitivo = <ObjetoVisual id={d.id} forma={d.forma} cor={d.cor} raio={d.raio} sessaoRef={sessaoRef} />;
+        if (d.montagem) return <Montagem key={d.id} def={d} sessaoRef={sessaoRef} />;
         const conteudo = d.modelo ? (
           <ObjetoModelo def={d} sessaoRef={sessaoRef} />
         ) : d.textura ? (

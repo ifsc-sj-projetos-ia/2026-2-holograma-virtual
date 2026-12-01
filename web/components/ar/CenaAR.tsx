@@ -10,12 +10,16 @@ import { MAPEAMENTO_CARDBOARD } from "@/lib/mapeamento";
 import { PASSO_ALTURA } from "@/lib/palcoAR";
 import { novaSessao, type SessaoMaos } from "@/lib/sessaoMaos";
 import Cenario from "../cena/Cenario";
+import CartaoInfo from "../cena/CartaoInfo";
+import LaserMao from "../cena/LaserMao";
 import MaoVisual from "../cena/MaoVisual";
+import { desbloquearVoz } from "@/lib/voz";
 import Objetos from "../cena/Objetos";
 import Piscina from "../cena/Piscina";
 import { PainelRastreamento } from "../Controles";
 import SeletorCenario from "../SeletorCenario";
 import { cenarioDaUrl, useCenario } from "../useCenario";
+import { useEmularMaos } from "../useEmularMaos";
 import { useRastreador } from "../useRastreador";
 import CeuVR from "./CeuVR";
 import RenderizadorAR, { type ControleAR } from "./RenderizadorAR";
@@ -24,7 +28,7 @@ import styles from "./CenaAR.module.css";
 type Suporte = "verificando" | "sim" | "nao";
 
 /** Marca de versão no painel de diagnóstico (confirma que o celular não está com uma versão em cache). */
-const VERSAO = "ar-5";
+const VERSAO = "ar-6";
 
 /**
  * Modo Celular (WebXR + ARCore, 6DoF): os objetos ficam presos a uma mesa no mundo real e
@@ -38,6 +42,7 @@ export default function CenaAR() {
   const sessaoRef = useRef<SessaoMaos>(novaSessao(MAPEAMENTO_CARDBOARD, CENARIOS[inicial]));
   const { cenario, trocar: trocarCenario } = useCenario(sessaoRef, inicial);
   const r = useRastreador(sessaoRef);
+  useEmularMaos(sessaoRef);
   const palcoRef = useRef<THREE.Group>(null);
   const ceuRef = useRef<THREE.Group>(null);
   const controleRef = useRef<ControleAR>({
@@ -53,6 +58,8 @@ export default function CenaAR() {
   const [estereo, setEstereo] = useState(true);
   const [virtual, setVirtual] = useState(false);
   const [maoCrianca, setMaoCrianca] = useState(false);
+  const [vozEscolhida, setVoz] = useState<boolean | null>(null);
+  const voz = vozEscolhida ?? cenario.voz;
   const [painel, setPainel] = useState(false);
   const [altura, setAltura] = useState(0);
   const [aoVivo, setAoVivo] = useState<{ status: ControleAR["status"]; seta: number | null }>({ status: "procurando", seta: null });
@@ -113,6 +120,7 @@ export default function CenaAR() {
     const xr = navigator.xr;
     if (!xr || !overlay.current || !glRef.current) return setErro("WebXR indisponível: use o Chrome no Android.");
     // requestSession DENTRO do toque, antes de qualquer await (senão o navegador recusa).
+    desbloquearVoz(); // no toque, antes de qualquer await
     const pedido = xr.requestSession("immersive-ar", {
       requiredFeatures: ["local"],
       optionalFeatures: ["local-floor", "camera-access", "anchors", "dom-overlay"],
@@ -181,6 +189,9 @@ export default function CenaAR() {
           <Objetos key={cenario.id} objetos={cenario.objetos} sessaoRef={sessaoRef} />
           <MaoVisual indice={0} sessaoRef={sessaoRef} espessura={0.8} pistasChao={false} />
           <MaoVisual indice={1} sessaoRef={sessaoRef} espessura={0.8} pistasChao={false} />
+          <LaserMao indice={0} sessaoRef={sessaoRef} escala={0.7} />
+          <LaserMao indice={1} sessaoRef={sessaoRef} escala={0.7} />
+          <CartaoInfo sessaoRef={sessaoRef} voz={voz} escala={0.6} />
         </group>
         <RenderizadorAR sessaoRef={sessaoRef} palcoRef={palcoRef} ceuRef={ceuRef} controleRef={controleRef} rastreador={r.rastreador} />
       </Canvas>
@@ -228,6 +239,7 @@ export default function CenaAR() {
                 Mão de {maoCrianca ? "criança" : "adulto"}
               </button>
               <button onClick={() => sessaoRef.current.interacao.reiniciar()}>Reiniciar objetos</button>
+              <button onClick={() => setVoz(!voz)}>Voz {voz ? "ligada" : "desligada"}</button>
             </div>
             <div className={styles.linha}>
               <button className={styles.primario} onClick={() => setPainel(false)}>Voltar</button>

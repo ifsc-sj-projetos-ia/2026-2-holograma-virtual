@@ -11,11 +11,11 @@ export const CORES_GESTO: Record<Gesto, string> = {
 
 /** Contorno da luva por gesto: branco, com um leve tom ao segurar ou apontar (estilo Quest). */
 export const CORES_LUVA: Record<Gesto, string> = {
-  ABERTA: "#ffffff",
-  PUNHO: "#ffd9b0",
-  PINCA: "#fff0b0",
-  APONTAR: "#e0d6ff",
-  OUTRO: "#e5e5e5",
+  ABERTA: "#e8eef5",
+  PUNHO: "#ffe2c4",
+  PINCA: "#fff3c4",
+  APONTAR: "#ece6ff",
+  OUTRO: "#e8eef5",
 };
 
 export const NOMES_GESTO: Record<Gesto, string> = {

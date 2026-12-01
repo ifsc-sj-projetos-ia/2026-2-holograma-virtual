@@ -1,5 +1,7 @@
+import { Permanencia, raioAtinge, type Alvo, type Raio } from "./apontar";
 import { colidirEsferas, empurrarVarredura, type Esfera } from "./colisoes";
 import { LIMITES_PADRAO, passoFisica, type CorpoFisico, type Limites } from "./fisica";
+import { ABERTURA_PARA_PECAS, MONTAGENS, posicaoPeca } from "./montagens";
 import { GESTOS_DE_SEGURAR, type Gesto, type V3 } from "./tipos";
 
 export type FormaObjeto = "cubo" | "esfera" | "cilindro" | "toro" | "cone";
@@ -27,6 +29,16 @@ export interface Objeto extends CorpoFisico, Omit<DefinicaoObjeto, "pos" | "raio
   seguradoPor: string | null;
   /** Rotação em torno do eixo vertical (girar o antebraço, como uma maçaneta). `rot` é o giro no plano da imagem. */
   rotY: number;
+  /** Abertura da vista explodida (0 = montado, 1 = aberto). Só muda em objetos `explodivel`. */
+  explosao: number;
+}
+
+/** Informação mostrada ao apontar: de um objeto ou de uma peça (`objeto/peça`). */
+export interface InfoApontada {
+  id: string;
+  objetoId: string;
+  titulo: string;
+  texto: string;
 }
 
 /** Formas primitivas: padrão da lógica e dos testes. */
@@ -46,6 +58,8 @@ export interface MaoEntrada {
   contatos?: V3[]; // pontos da mão que empurram objetos (pontas dos dedos e palma)
   /** Direção unitária pulso → pontas dos dedos (no mundo). O objeto segurado fica à frente dos dedos. */
   direcao?: V3;
+  /** Raio do olho passando pela ponta do indicador (apontar para aprender). */
+  raio?: Raio;
 }
 
 interface EstadoMao {
@@ -58,7 +72,22 @@ interface EstadoMao {
   contatosAnt: V3[] | null; // pontos de contato na leitura anterior (para a varredura)
   apontarDesde: number | null;
   gestoAnterior: Gesto;
+  /** Objeto na mira do laser da mão (leitura anterior): pinçar/fechar a mão o puxa de longe. */
+  mira: string | null;
+  /** Última vez que o laser atingiu a mira (ela "gruda" um pouco: fechar a mão desloca o raio). */
+  miraEm: number;
 }
+
+/** Mira do laser de uma mão: o objeto atingido (ou null) e onde o laser termina. */
+export interface Mira {
+  id: string | null;
+  fim: V3;
+}
+
+/** Comprimento do laser quando não atinge nada (unidades da cena). */
+export const ALCANCE_LASER = 3.5;
+/** A mira continua valendo por este tempo depois que o raio sai do objeto (s). */
+export const MIRA_GRUDA = 0.45;
 
 /** Velocidade média da mão na janela recente do histórico (unidades/s). */
 function velocidade(h: { t: number; pos: V3 }[]): V3 {
@@ -82,6 +111,10 @@ interface EstadoEscala {
   maos: [string, string];
   d0: number;
   escala0: number;
+  /** "escala" (duas pinças num objeto comum) ou "abrir" (vista explodida de um conjunto). */
+  modo: "escala" | "abrir";
+  gesto: Gesto;
+  explosao0: number;
 }
 
 export const ALCANCE_EXTRA = 0.35;     // folga para pegar além do raio do objeto
@@ -90,7 +123,9 @@ export const ESCALA_MAX = 3;
 export const JANELA_VELOCIDADE = 0.12; // segundos usados para medir a velocidade do arremesso
 export const FATOR_ARREMESSO = 1.2;
 export const VEL_MAX = 12;
-export const TEMPO_REINICIO = 2;       // segundos apontando para reiniciar
+export const TEMPO_REINICIO = 3;       // segundos com as DUAS mãos apontando para o vazio para reiniciar
+/** Quanto a abertura muda por variação relativa da distância entre as mãos (dobrar a distância abre 100%). */
+export const GANHO_ABERTURA = 1;
 /** Uma mão que some por menos que isso (detecção falhou ao girar) continua segurando. */
 export const CARENCIA_SUMIU = 0.35;
 export const RAIO_CONTATO_MAO = 0.09;
@@ -113,6 +148,7 @@ export function objetosIniciais(defs: DefinicaoObjeto[] = PRIMITIVOS): Objeto[] 
     rotY: 0,
     velAng: 0,
     escala: 1,
+    explosao: 0,
     seguradoPor: null,
   }));
 }
@@ -131,6 +167,11 @@ export class Interacao {
   escalando: EstadoEscala | null = null;
   /** Progresso (0..1) do gesto de reiniciar, para a interface. */
   progressoReinicio = 0;
+  /** Informação selecionada apontando (o cartão 3D), ou null. */
+  info: InfoApontada | null = null;
+  /** O que cada mão está apontando agora e o progresso da seleção (0..1). */
+  apontado = new Map<string, { id: string; progresso: number }>();
+  private permanencia = new Permanencia();
 
 
   constructor(
@@ -153,6 +194,9 @@ export class Interacao {
     this.objetos = objetosIniciais(this.defs);
     for (const m of this.maos.values()) m.segurando = null;
     this.escalando = null;
+    this.info = null;
+    this.apontado.clear();
+    this.permanencia.limpar();
   }
 
   /**
@@ -169,6 +213,8 @@ export class Interacao {
       if (!vistas.has(id) && t - m.vistaEm > CARENCIA_SUMIU) {
         this.soltar(m, t);
         this.maos.delete(id);
+        this.miras.delete(id);
+        this.apontado.delete(id);
       }
     }
 
@@ -177,7 +223,7 @@ export class Interacao {
       if (!m) {
         m = {
           historico: [], segurando: null, offset: [0, 0, 0], anguloAnt: e.angulo, giroAnt: e.giro ?? null,
-          vistaEm: t, contatosAnt: null, apontarDesde: null, gestoAnterior: e.gesto,
+          vistaEm: t, contatosAnt: null, apontarDesde: null, gestoAnterior: e.gesto, mira: null, miraEm: 0,
         };
         this.maos.set(e.id, m);
       }
@@ -220,7 +266,10 @@ export class Interacao {
       } else if (!m.segurando && segura && !emEscala) {
         // Só pega no momento em que a mão fecha: arrastar a mão fechada por cima não pega.
         const acabouDeFechar = !GESTOS_DE_SEGURAR.has(m.gestoAnterior);
-        const alvo = acabouDeFechar ? this.maisProximoLivre(e.pos) : null;
+        // Perto da mão: pega direto. Senão, o que estava na mira do laser vem até a mão
+        // (como o "pegar de longe" das mãos do Meta Quest).
+        const naMira = m.mira ? this.objeto(m.mira) : undefined;
+        const alvo = acabouDeFechar ? this.maisProximoLivre(e.pos) ?? (naMira && !naMira.seguradoPor ? naMira : null) : null;
         if (alvo) {
           alvo.seguradoPor = e.id;
           m.segurando = alvo.id;
@@ -232,20 +281,38 @@ export class Interacao {
       m.anguloAnt = e.angulo;
       if (e.giro !== undefined) m.giroAnt = e.giro;
 
-      if (e.gesto === "APONTAR" && !m.segurando) {
-        m.apontarDesde ??= t;
-        reinicio = Math.max(reinicio, (t - m.apontarDesde) / TEMPO_REINICIO);
-        if (t - m.apontarDesde >= TEMPO_REINICIO) {
-          this.reiniciar();
-          m.apontarDesde = null;
-          reinicio = 0;
-        }
-      } else {
-        m.apontarDesde = null;
+      // Laser da mão: com a mão livre, mira o objeto (livre) que o raio atinge.
+      this.atualizarMira(e, m, t);
+
+      // Apontar: sobre um objeto (ou peça) mostra a informação.
+      const alvo = e.gesto === "APONTAR" && !m.segurando && e.raio ? raioAtinge(e.raio, this.alvosApontaveis()) : null;
+      if (alvo) this.apontado.set(e.id, { id: alvo.id, progresso: 0 });
+      else this.apontado.delete(e.id);
+      if (alvo && e.raio) {
+        // O cursor do laser vai até o alvo apontado (ex.: uma peça dentro do conjunto aberto).
+        const { origem: o, dir: d } = e.raio;
+        const dist = Math.max(0, alvo.t);
+        this.miras.set(e.id, { id: m.mira, fim: [o[0] + d[0] * dist, o[1] + d[1] * dist, o[2] + d[2] * dist] });
       }
+      const apontandoVazio = e.gesto === "APONTAR" && !m.segurando && !alvo;
+      m.apontarDesde = apontandoVazio ? (m.apontarDesde ?? t) : null;
       m.gestoAnterior = e.gesto;
     }
+
+    // Reiniciar: as DUAS mãos apontando para o vazio por 3 s (gesto deliberado — com o laser
+    // sempre visível, uma mão só apontando para o nada enquanto procura algo é comum).
+    const vazias = [...this.maos.values()].filter((m) => m.apontarDesde !== null);
+    if (vazias.length >= 2) {
+      const desde = Math.max(...vazias.map((m) => m.apontarDesde!));
+      reinicio = (t - desde) / TEMPO_REINICIO;
+      if (reinicio >= 1) {
+        this.reiniciar();
+        for (const m of vazias) m.apontarDesde = null;
+        reinicio = 0;
+      }
+    }
     this.progressoReinicio = Math.min(1, reinicio);
+    this.atualizarInfo(t);
     if (simularFisica) this.simular(dt);
   }
 
@@ -298,25 +365,121 @@ export class Interacao {
     }
   }
 
-  /** Escala com duas pinças sobre o mesmo objeto. */
+  /** O laser de cada mão (para desenhar o raio e o cursor). */
+  miras = new Map<string, Mira>();
+
+  private atualizarMira(e: MaoEntrada, m: EstadoMao, t: number): void {
+    if (!e.raio || m.segurando) {
+      m.mira = null;
+      this.miras.delete(e.id);
+      return;
+    }
+    const livres = this.objetos
+      .filter((o) => !o.seguradoPor)
+      .map((o) => ({ id: o.id, pos: o.pos, raio: o.raio * o.escala * (1 + o.explosao) }));
+    const hit = raioAtinge(e.raio, livres, 1);
+    // A mira "gruda" por um instante: ao fechar a mão, a forma muda e o raio se desloca
+    // antes de o gesto de pegar ser confirmado pelo filtro.
+    if (hit && !GESTOS_DE_SEGURAR.has(e.gesto)) {
+      m.mira = hit.id;
+      m.miraEm = t;
+    } else if (!hit && t - m.miraEm > MIRA_GRUDA) {
+      m.mira = null;
+    }
+    const dist = hit ? Math.max(0, hit.t) : ALCANCE_LASER;
+    const { origem: o, dir: d } = e.raio;
+    this.miras.set(e.id, { id: m.mira, fim: [o[0] + d[0] * dist, o[1] + d[1] * dist, o[2] + d[2] * dist] });
+  }
+
+  /** Objeto na mira de uma mão (destacado na cena). */
+  miraDe(maoId: string): string | null {
+    return this.maos.get(maoId)?.mira ?? null;
+  }
+
+  /** Posição e raio de um alvo (objeto ou `objeto/peça`), para pôr o cartão em cima dele. */
+  posicaoAlvo(id: string): { pos: V3; raio: number } | null {
+    const [objetoId, pecaId] = id.split("/");
+    const o = this.objeto(objetoId);
+    if (!o) return null;
+    const peca = pecaId && o.montagem ? MONTAGENS[o.montagem]?.pecas.find((p) => p.id === pecaId) : undefined;
+    return peca ? { pos: posicaoPeca(o, peca), raio: peca.raio * o.escala } : { pos: o.pos, raio: o.raio * o.escala * (1 + o.explosao) };
+  }
+
+  /** Alvos para apontar: objetos com informação e, nos conjuntos abertos, cada peça. */
+  alvosApontaveis(): Alvo[] {
+    const alvos: Alvo[] = [];
+    for (const o of this.objetos) {
+      const montagem = o.montagem ? MONTAGENS[o.montagem] : undefined;
+      if (montagem && o.explosao >= ABERTURA_PARA_PECAS) {
+        for (const p of montagem.pecas) alvos.push({ id: `${o.id}/${p.id}`, pos: posicaoPeca(o, p), raio: p.raio * o.escala });
+      } else if (o.info) {
+        alvos.push({ id: o.id, pos: o.pos, raio: o.raio * o.escala });
+      }
+    }
+    return alvos;
+  }
+
+  /** Seleção por permanência (todas as mãos juntas) e o texto do cartão. */
+  private atualizarInfo(t: number): void {
+    const apontando = [...this.apontado.values()][0]?.id ?? null;
+    const progresso = this.permanencia.atualizar(t, apontando);
+    for (const a of this.apontado.values()) a.progresso = progresso;
+    const sel = this.permanencia.selecionado;
+    if (!sel) {
+      this.info = null;
+      return;
+    }
+    if (this.info?.id === sel) return;
+    const [objetoId, pecaId] = sel.split("/");
+    const obj = this.objeto(objetoId);
+    const peca = pecaId && obj?.montagem ? MONTAGENS[obj.montagem]?.pecas.find((p) => p.id === pecaId) : undefined;
+    const fonte = peca ? { titulo: peca.nome, texto: peca.funcao } : obj?.info;
+    this.info = fonte ? { id: sel, objetoId, ...fonte } : null;
+  }
+
+  /**
+   * Duas mãos sobre o mesmo objeto:
+   * - objeto comum, duas pinças: afastar/aproximar muda o TAMANHO;
+   * - conjunto `explodivel`, duas pinças OU duas mãos abertas: afastar ABRE (vista explodida)
+   *   e aproximar remonta. A abertura fica como estava quando as mãos saem.
+   */
   private atualizarEscala(entradas: MaoEntrada[]): void {
     const pincas = entradas.filter((e) => e.gesto === "PINCA");
-    if (pincas.length < 2) {
+    const abertas = entradas.filter((e) => e.gesto === "ABERTA");
+    const par = this.escalando
+      ? entradas.filter((e) => this.escalando!.maos.includes(e.id) && e.gesto === this.escalando!.gesto)
+      : pincas.length >= 2 ? pincas : abertas;
+    if (par.length < 2) {
       if (this.escalando) this.encerrarEscala(entradas);
       return;
     }
-    const [a, b] = pincas;
+    const [a, b] = par;
     const dAB = dist(a.pos, b.pos);
     if (this.escalando) {
-      const obj = this.objeto(this.escalando.objeto);
-      if (!obj || !this.escalando.maos.includes(a.id) || !this.escalando.maos.includes(b.id)) {
+      const est = this.escalando;
+      const obj = this.objeto(est.objeto);
+      if (!obj) {
         this.encerrarEscala(entradas);
         return;
       }
-      const alvo = this.escalando.escala0 * (dAB / this.escalando.d0);
-      obj.escala = Math.min(ESCALA_MAX, Math.max(ESCALA_MIN, alvo));
-      obj.pos = [(a.pos[0] + b.pos[0]) / 2, (a.pos[1] + b.pos[1]) / 2, (a.pos[2] + b.pos[2]) / 2];
+      if (est.modo === "abrir") {
+        obj.explosao = Math.min(1, Math.max(0, est.explosao0 + (dAB / est.d0 - 1) * GANHO_ABERTURA));
+      } else {
+        const alvo = est.escala0 * (dAB / est.d0);
+        obj.escala = Math.min(ESCALA_MAX, Math.max(ESCALA_MIN, alvo));
+        obj.pos = [(a.pos[0] + b.pos[0]) / 2, (a.pos[1] + b.pos[1]) / 2, (a.pos[2] + b.pos[2]) / 2];
+      }
       obj.vel = [0, 0, 0];
+      return;
+    }
+    if (a.gesto === "ABERTA") {
+      // Mãos abertas só abrem conjuntos, e só com as duas perto do mesmo conjunto.
+      const obj = this.objetos.find(
+        (o) => o.explodivel && !o.seguradoPor && dist(a.pos, o.pos) < this.alcance(o) * 1.6 && dist(b.pos, o.pos) < this.alcance(o) * 1.6,
+      );
+      if (!obj || dAB < 1e-6) return;
+      obj.seguradoPor = `${a.id}+${b.id}`;
+      this.escalando = { objeto: obj.id, maos: [a.id, b.id], d0: dAB, escala0: obj.escala, modo: "abrir", gesto: "ABERTA", explosao0: obj.explosao };
       return;
     }
     // Começa a escalar se uma mão já segura um objeto e a outra pinça perto dele,
@@ -335,7 +498,10 @@ export class Interacao {
     if (!obj || dAB < 1e-6) return;
     for (const m of [ma, mb]) m.segurando = null;
     obj.seguradoPor = `${a.id}+${b.id}`;
-    this.escalando = { objeto: obj.id, maos: [a.id, b.id], d0: dAB, escala0: obj.escala };
+    this.escalando = {
+      objeto: obj.id, maos: [a.id, b.id], d0: dAB, escala0: obj.escala,
+      modo: obj.explodivel ? "abrir" : "escala", gesto: "PINCA", explosao0: obj.explosao,
+    };
   }
 
   private encerrarEscala(entradas: MaoEntrada[]): void {
@@ -344,6 +510,7 @@ export class Interacao {
     this.escalando = null;
     if (!obj) return;
     obj.seguradoPor = null;
+    if (e.modo === "abrir") return; // o conjunto fica onde está, aberto como ficou
     // Se uma das mãos continua segurando, ela fica com o objeto.
     for (const ent of entradas) {
       const m = this.maos.get(ent.id);
@@ -373,8 +540,9 @@ export class Interacao {
     void t;
   }
 
+  /** Alcance para pegar: cresce com a abertura (o conjunto aberto ocupa mais espaço). */
   private alcance(o: Objeto): number {
-    return o.raio * o.escala + ALCANCE_EXTRA;
+    return o.raio * o.escala * (1 + o.explosao) + ALCANCE_EXTRA;
   }
 
   /** Objeto livre ao alcance desta posição (para destacar na tela). */

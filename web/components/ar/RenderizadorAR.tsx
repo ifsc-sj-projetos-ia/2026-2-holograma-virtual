@@ -100,6 +100,8 @@ export default function RenderizadorAR({ sessaoRef, palcoRef, ceuRef, controleRe
     estaveis: 0,
     quadros: 0,
     chaoY: null as number | null,
+    /** Sessão XR do estado acima: ao entrar de novo, tudo recomeça (âncora e mesa são da sessão). */
+    sessao: null as XRSession | null,
   });
 
   const quadro = (state: RootState, delta: number, frame?: XRFrame) => {
@@ -111,6 +113,14 @@ export default function RenderizadorAR({ sessaoRef, palcoRef, ceuRef, controleRe
     if (!frame || !gl.xr.isPresenting || !palco) {
       gl.render(state.scene, state.camera); // fora da sessão: prévia normal
       return;
+    }
+    // Nova sessão (saiu e entrou de novo): a âncora e a posição da mesa eram da sessão
+    // anterior — consultar a âncora antiga lança erro a cada quadro no Chrome do Android.
+    const sessaoAtual = gl.xr.getSession();
+    if (e.sessao !== sessaoAtual) {
+      Object.assign(e, { palco: null, ancora: null, criandoAncora: false, estaveis: 0, quadros: 0, chaoY: null, sessao: sessaoAtual });
+      e.vistas.clear();
+      Object.assign(controle.debug, { quadros: 0, desenhos: 0, leituras: 0, erro: "" });
     }
     const dbg = controle.debug;
     dbg.quadros++;
@@ -168,6 +178,16 @@ export default function RenderizadorAR({ sessaoRef, palcoRef, ceuRef, controleRe
     palco.position.y += controle.ajusteAltura;
     palco.scale.setScalar(METROS_POR_UNIDADE);
     palco.updateMatrixWorld(true);
+    // Olho em unidades da cena (origem do raio de apontar e do laser das mãos).
+    if (e.palco) {
+      const inv = inversaRigida(palco.matrixWorld.elements);
+      const o = pose.transform.position;
+      s.olho = [
+        inv[0] * o.x + inv[4] * o.y + inv[8] * o.z + inv[12],
+        inv[1] * o.x + inv[5] * o.y + inv[9] * o.z + inv[13],
+        inv[2] * o.x + inv[6] * o.y + inv[10] * o.z + inv[14],
+      ];
+    }
     controle.seta = e.palco ? direcaoForaDaVista(palco.position, pose.transform.matrix, view.projectionMatrix) : null;
 
     // 2. Imagem da câmera → MediaPipe (só quando o detector está livre: nunca acumula atraso).
