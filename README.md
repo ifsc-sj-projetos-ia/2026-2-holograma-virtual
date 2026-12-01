@@ -8,9 +8,9 @@
 Segure, gire, arremesse e redimensione objetos 3D **com as próprias mãos**: no **celular**, em realidade aumentada ou virtual (com ou sem Cardboard), ou na **webcam** do computador. Um classificador treinado reconhece o gesto da mão a partir dos 21 pontos detectados pelo MediaPipe — tudo no navegador, sem enviar imagens a servidores.
 
 <p align="center">
-  <img src="docs/img/demo_laser_info.gif" alt="Modo Celular em VR: o laser da mão mira o troféu, um anel de progresso aparece e abre o cartão com o nome e a dica; depois a mão pega o caminhão" width="720">
+  <img src="docs/img/demo_planetas.gif" alt="Sistema Solar: planetas texturizados girando; o laser da mão mira Saturno, Júpiter e o Sol e, em cada um, abre um cartão com o nome e uma curiosidade" width="720">
   <br>
-  <sub>O laser da mão mira um objeto; parado sobre ele, abre o cartão de informação. Pinçar pega o objeto, mesmo de longe.</sub>
+  <sub>Sistema Solar: o laser da mão mira um planeta e, parado sobre ele por 1 s, abre um cartão com uma curiosidade (lida em voz alta).</sub>
 </p>
 
 <p align="center">
@@ -60,6 +60,12 @@ O problema de IA é **classificar o gesto da mão** (`ABERTA`, `PUNHO`, `PINCA`,
 | duas pinças (ou duas mãos abertas, na Oficina) afastando/aproximando | redimensiona (0,3x–3x) ou abre/remonta o conjunto (vista explodida) |
 | passar a mão rápido por um objeto | empurra (devagar, a mão atravessa para poder pegar) |
 | as duas mãos apontando para o vazio por 3 s | reinicia a cena |
+
+<p align="center">
+  <img src="docs/img/demo_laser_info.gif" alt="Modo Celular em VR: o laser da mão mira o troféu, um anel de progresso aparece e abre o cartão; depois a mão pega o caminhão de longe" width="640">
+  <br>
+  <sub>Modo Celular (fundo VR): mirar abre o cartão; pinçar pega o objeto, mesmo de longe.</sub>
+</p>
 
 A **pinça** é medida pela geometria (distância polegar–indicador ÷ tamanho da mão, com histerese) e pode ser **calibrada** por pessoa; o modelo treinado decide punho, mão aberta e apontar.
 
