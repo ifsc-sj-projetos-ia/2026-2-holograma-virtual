@@ -86,6 +86,13 @@ Outras opções no painel: GPU/CPU (a CPU foi cerca de 3x mais lenta: 143 ms) e 
 6. **Arremesso:** ao abrir a mão, o objeto sai com a velocidade média da mão nos últimos ~120 ms. Daí em diante, a física (gravidade, quique, paredes) assume.
 7. **Escala com duas mãos:** com `PINCA` nas duas mãos sobre o mesmo objeto, a escala vira `escala0 × d/d0` (0,3x–3x).
 8. **Filtro de estabilidade** do gesto (3 de 5 leituras) contra quadros isolados.
+9. **Física de contato, no estilo Meta Quest:**
+   - os objetos são esferas que colidem entre si (mesma massa, restituição 0,35), e o objeto segurado empurra os outros;
+   - a **mão empurra** com as 5 pontas dos dedos e a palma, como corpo cinemático, mas **só quando se move a mais de 0,8 unidade/s**. Chegando devagar, a mão atravessa e pode pegar o objeto sem derrubá-lo.
+10. **Cenários:**
+    - "objetos 3D" (moeda, troféu, caminhão);
+    - "piscina de bolinhas": 90 bolinhas que assentam no fundo, testado para não se sobreporem e ficarem paradas.
+11. **Mão "fantasma":** luva translúcida (tubos, articulações e palma com iluminação, opacidade cerca de 0,5), desenhada por cima. O objeto segurado continua **opaco** e brilha.
 
 ## Estrutura do repositório (prevista)
 

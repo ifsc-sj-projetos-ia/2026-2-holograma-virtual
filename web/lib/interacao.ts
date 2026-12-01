@@ -1,3 +1,4 @@
+import { colidirEsferas, empurrarPorMao, type Esfera } from "./colisoes";
 import { LIMITES_PADRAO, passoFisica, type CorpoFisico, type Limites } from "./fisica";
 import { GESTOS_DE_SEGURAR, type Gesto, type V3 } from "./tipos";
 
@@ -34,6 +35,7 @@ export interface MaoEntrada {
   angulo: number; // giro da mão no plano da imagem (rad)
   giro?: number;  // giro do antebraço, pela linha dos nós dos dedos em 3D (rad)
   gesto: Gesto;   // gesto já filtrado (estável)
+  contatos?: V3[]; // pontos da mão que empurram objetos (pontas dos dedos e palma)
 }
 
 interface EstadoMao {
@@ -45,6 +47,15 @@ interface EstadoMao {
   vistaEm: number;
   apontarDesde: number | null;
   gestoAnterior: Gesto;
+}
+
+/** Velocidade média da mão na janela recente do histórico (unidades/s). */
+function velocidade(h: { t: number; pos: V3 }[]): V3 {
+  if (h.length < 2) return [0, 0, 0];
+  const a = h[0];
+  const b = h[h.length - 1];
+  const dt = Math.max(b.t - a.t, 1e-3);
+  return [(b.pos[0] - a.pos[0]) / dt, (b.pos[1] - a.pos[1]) / dt, (b.pos[2] - a.pos[2]) / dt];
 }
 
 /** Diferença entre ângulos no intervalo (-π, π]: evita saltos quando o ângulo passa de ±180°. */
@@ -71,6 +82,8 @@ export const VEL_MAX = 12;
 export const TEMPO_REINICIO = 2;       // segundos apontando para reiniciar
 /** Uma mão que some por menos que isso (detecção falhou ao girar) continua segurando. */
 export const CARENCIA_SUMIU = 0.35;
+export const RAIO_CONTATO_MAO = 0.07;
+const ITERACOES_COLISAO = 2;
 
 const sub = (a: V3, b: V3): V3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 const add = (a: V3, b: V3): V3 => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
@@ -103,9 +116,18 @@ export class Interacao {
   escalando: EstadoEscala | null = null;
   /** Progresso (0..1) do gesto de reiniciar, para a interface. */
   progressoReinicio = 0;
+  /** Pontos de contato e velocidade de cada mão visível (empurram objetos soltos). */
+  private contatos: { pontos: V3[]; vel: V3 }[] = [];
 
   constructor(private limites: Limites = LIMITES_PADRAO, private defs: DefinicaoObjeto[] = PRIMITIVOS) {
     this.objetos = objetosIniciais(defs);
+  }
+
+  /** Troca o conjunto de objetos e os limites do espaço (ex.: piscina de bolinhas). */
+  trocarCenario(defs: DefinicaoObjeto[], limites: Limites): void {
+    this.defs = defs;
+    this.limites = limites;
+    this.reiniciar();
   }
 
   reiniciar(): void {
@@ -196,6 +218,10 @@ export class Interacao {
       m.gestoAnterior = e.gesto;
     }
     this.progressoReinicio = Math.min(1, reinicio);
+    this.contatos = entradas.map((e) => ({
+      pontos: e.contatos ?? [e.pos],
+      vel: velocidade(this.maos.get(e.id)!.historico),
+    }));
 
     if (simularFisica) this.simular(dt);
   }
@@ -204,6 +230,34 @@ export class Interacao {
   simular(dt: number): void {
     for (const o of this.objetos) {
       if (!o.seguradoPor) passoFisica(o, dt, this.limites);
+    }
+    this.resolverColisoes();
+  }
+
+  /**
+   * Objetos se empurram (esferas de mesma massa; o segurado é fixo) e a mão empurra
+   * os objetos soltos com as pontas dos dedos e a palma, quando está rápida.
+   */
+  private resolverColisoes(): void {
+    const corpos: (Esfera & { o: Objeto })[] = this.objetos.map((o) => ({ o, pos: o.pos, vel: o.vel, raio: o.raio * o.escala }));
+    for (let it = 0; it < ITERACOES_COLISAO; it++) {
+      for (let i = 0; i < corpos.length; i++) {
+        for (let j = i + 1; j < corpos.length; j++) {
+          const a = corpos[i];
+          const b = corpos[j];
+          const fa = !!a.o.seguradoPor;
+          const fb = !!b.o.seguradoPor;
+          if (fa && fb) continue;
+          if (fb) colidirEsferas(b, a, true);
+          else colidirEsferas(a, b, fa);
+        }
+      }
+    }
+    for (const c of this.contatos) {
+      for (const corpo of corpos) {
+        if (corpo.o.seguradoPor) continue;
+        for (const p of c.pontos) empurrarPorMao(corpo, p, c.vel, RAIO_CONTATO_MAO);
+      }
     }
   }
 
@@ -275,14 +329,9 @@ export class Interacao {
     obj.seguradoPor = null;
     const h = m.historico;
     if (h.length >= 2) {
-      const a = h[0];
-      const b = h[h.length - 1];
-      const dt = Math.max(b.t - a.t, 1e-3);
-      obj.vel = sub(b.pos, a.pos).map((v) => {
-        const vel = (v / dt) * FATOR_ARREMESSO;
-        return Math.max(-VEL_MAX, Math.min(VEL_MAX, vel));
-      }) as V3;
-      obj.velAng = (b.angulo - a.angulo) / dt;
+      obj.vel = velocidade(h).map((v) => Math.max(-VEL_MAX, Math.min(VEL_MAX, v * FATOR_ARREMESSO))) as V3;
+      const dt = Math.max(h[h.length - 1].t - h[0].t, 1e-3);
+      obj.velAng = difAngulo(h[h.length - 1].angulo, h[0].angulo) / dt;
     }
     void t;
   }

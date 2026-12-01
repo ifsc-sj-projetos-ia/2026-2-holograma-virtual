@@ -3,13 +3,14 @@
 import { Canvas } from "@react-three/fiber";
 import { useRef, useState } from "react";
 
-import { CATALOGO } from "@/lib/catalogo";
+import { CATALOGO, CENARIOS, type IdCenario } from "@/lib/catalogo";
 import { MAPEAMENTO_PC, type ModoProfundidade } from "@/lib/mapeamento";
 import { novaSessao, type SessaoMaos } from "@/lib/sessaoMaos";
 import Cenario from "./cena/Cenario";
 import Logica from "./cena/Logica";
 import MaoVisual from "./cena/MaoVisual";
 import Objetos from "./cena/Objetos";
+import Piscina from "./cena/Piscina";
 import { PainelRastreamento, SeletorCamera } from "./Controles";
 import { useCamera } from "./useCamera";
 import { useRastreador } from "./useRastreador";
@@ -24,6 +25,13 @@ export default function CenaPC() {
   const [erro, setErro] = useState<string | null>(null);
   const [mostrarCamera, setMostrarCamera] = useState(false);
   const [modoZ, setModoZ] = useState<ModoProfundidade>(MAPEAMENTO_PC.profundidade);
+  const [cenario, setCenario] = useState<IdCenario>("objetos");
+
+  function trocarCenario() {
+    const novo: IdCenario = cenario === "objetos" ? "piscina" : "objetos";
+    sessaoRef.current.interacao.trocarCenario(CENARIOS[novo].objetos, CENARIOS[novo].limites);
+    setCenario(novo);
+  }
 
   async function iniciar() {
     setErro(null);
@@ -51,7 +59,8 @@ export default function CenaPC() {
 
       <Canvas shadows camera={{ position: [0, 0.7, 5.2], fov: 50 }} className={styles.canvas}>
         <Cenario tipo="sala" />
-        <Objetos objetos={CATALOGO} sessaoRef={sessaoRef} />
+        {cenario === "piscina" && <Piscina />}
+        <Objetos objetos={CENARIOS[cenario].objetos} sessaoRef={sessaoRef} />
         <MaoVisual indice={0} sessaoRef={sessaoRef} />
         <MaoVisual indice={1} sessaoRef={sessaoRef} />
         {iniciado && video && r.rastreador && (
@@ -82,6 +91,7 @@ export default function CenaPC() {
           <SeletorCamera rotulo="Webcam" cameras={cameras} cameraId={cameraId} onChange={trocarCamera} />
           {erro && <div className={styles.erro}>{erro}</div>}
           <div className={styles.botoes}>
+            <button onClick={trocarCenario}>cenário: {CENARIOS[cenario].nome}</button>
             <button onClick={() => sessaoRef.current.interacao.reiniciar()}>Reiniciar cena</button>
             <button onClick={() => setMostrarCamera((v) => !v)}>{mostrarCamera ? "Ocultar" : "Mostrar"} webcam</button>
             <button

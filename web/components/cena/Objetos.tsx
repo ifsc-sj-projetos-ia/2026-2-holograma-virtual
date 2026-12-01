@@ -31,7 +31,6 @@ function ObjetoModelo({ def, sessaoRef }: { def: DefinicaoObjeto; sessaoRef: Ref
       if (!malha.isMesh) return;
       malha.castShadow = true;
       const m = (malha.material as THREE.MeshStandardMaterial).clone();
-      m.transparent = true;
       m.emissive = new THREE.Color("#ffffff");
       m.emissiveMap = m.map; // brilha com as cores da própria textura
       m.emissiveIntensity = 0.08;
@@ -58,7 +57,7 @@ export default function Objetos({ objetos, sessaoRef }: { objetos: DefinicaoObje
   return (
     <>
       {objetos.map((d) => {
-        const primitivo = <ObjetoVisual id={d.id} forma={d.forma} cor={d.cor} sessaoRef={sessaoRef} />;
+        const primitivo = <ObjetoVisual id={d.id} forma={d.forma} cor={d.cor} raio={d.raio} sessaoRef={sessaoRef} />;
         if (!d.modelo) return <group key={d.id}>{primitivo}</group>;
         return (
           <LimiteErro key={d.id} reserva={primitivo}>

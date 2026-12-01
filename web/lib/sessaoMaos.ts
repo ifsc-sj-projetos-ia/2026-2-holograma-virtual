@@ -50,6 +50,8 @@ export interface SessaoMaos {
   quadros: number[];
 }
 
+const PONTAS_DEDOS = [4, 8, 12, 16, 20];
+
 export function novaSessao(cfg: ConfigMapeamento, objetos: DefinicaoObjeto[] = PRIMITIVOS): SessaoMaos {
   return {
     interacao: new Interacao(LIMITES_PADRAO, objetos),
@@ -106,10 +108,13 @@ export function processarDeteccao(s: SessaoMaos, r: ResultadoDeteccao, classific
     };
 
     const pega = mundo(gesto === "PINCA" ? centroPinca(pts) : centroPegada(pts));
+    const dzPonto = (p: PontoMao) => -sinalProfundidade(cfg) * (p.z ?? 0) * 3;
     entradas.push({
       id, gesto, pos: pega,
       angulo: anguloMao(pts, aspecto, cfg.espelhar),
       giro: giroMao(pts, aspecto, cfg.espelhar),
+      // pontas dos dedos + centro da palma: os pontos que empurram objetos
+      contatos: [...PONTAS_DEDOS.map((k) => mundo(pts[k], dzPonto(pts[k]))), mundo(centroPegada(pts))],
     });
     const anterior = s.maos.find((m) => m.id === id);
     visiveis.push({

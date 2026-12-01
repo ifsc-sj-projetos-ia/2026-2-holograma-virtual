@@ -13,7 +13,7 @@ Segure, gire, arremesse e redimensione objetos 3D **com as próprias mãos**, us
 | Modo | Rota | O que é |
 |---|---|---|
 | 📱 Cardboard | `/cardboard` | Realidade aumentada no celular: câmera traseira ao fundo, tela dividida, giroscópio, zoom/0,6x |
-| 🖥️ PC | `/pc` | Webcam do computador e uma sala virtual escura |
+| 🖥️ PC | `/pc` | Webcam do computador e uma sala virtual escura; cenários "objetos 3D" e "piscina de bolinhas" |
 | 🧪 Coleta | `/coleta` | Grava gestos rotulados (só coordenadas) e exporta CSV para avaliar o modelo |
 
 ## Problema e motivação
@@ -27,6 +27,7 @@ O problema de IA é **classificar o gesto da mão** (`ABERTA`, `PUNHO`, `PINCA`,
 | ✊ punho ou 🤏 pinça perto de um objeto | segura (o objeto segue a mão e gira com ela: no plano da tela e "como uma maçaneta") |
 | abrir a mão em movimento | arremessa (a velocidade da mão vira a do objeto) |
 | 🤏 com as duas mãos e afastar/aproximar | redimensiona (0,3x–3x) |
+| passar a mão rápido por um objeto | empurra (as pontas dos dedos e a palma colidem; devagar, a mão atravessa para poder pegar) |
 | ☝️ parado por 2 s | reinicia a cena |
 
 **Impacto prático:** realidade aumentada acessível para ensino (ver peças, frutas e animais em 3D), museus e demonstrações, sem hardware caro e **sem enviar imagens a servidores**.

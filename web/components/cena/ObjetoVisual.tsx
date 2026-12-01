@@ -7,20 +7,22 @@ import type * as THREE from "three";
 import type { FormaObjeto } from "@/lib/interacao";
 import type { SessaoMaos } from "@/lib/sessaoMaos";
 
-function Geometria({ forma }: { forma: FormaObjeto }) {
+/** Formas proporcionais ao raio de colisão (as medidas abaixo são para raio 0,35). */
+function Geometria({ forma, raio }: { forma: FormaObjeto; raio: number }) {
+  const k = raio / 0.35;
   switch (forma) {
-    case "cubo": return <boxGeometry args={[0.55, 0.55, 0.55]} />;
-    case "esfera": return <sphereGeometry args={[0.35, 32, 32]} />;
-    case "cilindro": return <cylinderGeometry args={[0.28, 0.28, 0.6, 32]} />;
-    case "cone": return <coneGeometry args={[0.32, 0.6, 32]} />;
-    case "toro": return <torusGeometry args={[0.26, 0.11, 24, 48]} />;
+    case "cubo": return <boxGeometry args={[0.55 * k, 0.55 * k, 0.55 * k]} />;
+    case "esfera": return <sphereGeometry args={[0.35 * k, 24, 24]} />;
+    case "cilindro": return <cylinderGeometry args={[0.28 * k, 0.28 * k, 0.6 * k, 32]} />;
+    case "cone": return <coneGeometry args={[0.32 * k, 0.6 * k, 32]} />;
+    case "toro": return <torusGeometry args={[0.26 * k, 0.11 * k, 24, 48]} />;
   }
 }
 
 /**
  * Atualiza um objeto 3D (malha ou grupo) a partir do estado da interação.
- * Segurado: acompanha a posição exibida da mão; brilha quando está ao alcance;
- * fica semitransparente quando segurado (a mão continua visível dentro dele).
+ * Segurado: acompanha a posição exibida da mão e brilha; ao alcance: brilha menos.
+ * (O objeto fica sempre opaco; quem é translúcida é a mão.)
  */
 export function useAtualizarObjeto(
   id: string,
@@ -45,24 +47,22 @@ export function useAtualizarObjeto(
     alvo.scale.setScalar(o.escala);
     const alcancavel = s.maos.some((m) => m.alvo === id);
     for (const m of materiais()) {
-      m.emissiveIntensity = o.seguradoPor ? 0.6 : alcancavel ? 0.45 : 0.08;
-      m.opacity = o.seguradoPor ? 0.45 : 1;
-      m.depthWrite = !o.seguradoPor;
+      m.emissiveIntensity = o.seguradoPor ? 0.5 : alcancavel ? 0.35 : 0.06;
     }
   });
 }
 
 /** Objeto com forma primitiva (usado quando não há modelo 3D, ou como reserva). */
-export default function ObjetoVisual({ id, forma, cor, sessaoRef }: {
-  id: string; forma: FormaObjeto; cor: string; sessaoRef: RefObject<SessaoMaos>;
+export default function ObjetoVisual({ id, forma, cor, raio, sessaoRef }: {
+  id: string; forma: FormaObjeto; cor: string; raio: number; sessaoRef: RefObject<SessaoMaos>;
 }) {
   const malha = useRef<THREE.Mesh>(null);
   const material = useRef<THREE.MeshStandardMaterial>(null);
   useAtualizarObjeto(id, sessaoRef, malha, () => (material.current ? [material.current] : []), forma === "toro" ? 0.4 : 0.25);
   return (
     <mesh ref={malha} castShadow>
-      <Geometria forma={forma} />
-      <meshStandardMaterial ref={material} color={cor} emissive={cor} roughness={0.35} metalness={0.1} transparent />
+      <Geometria forma={forma} raio={raio} />
+      <meshStandardMaterial ref={material} color={cor} emissive={cor} roughness={0.35} metalness={0.1} />
     </mesh>
   );
 }

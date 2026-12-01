@@ -22,9 +22,14 @@ function ligarCilindro(m: THREE.Object3D, a: V3, b: V3, raio: number, aux: THREE
   m.scale.set(raio, Math.max(comp, 1e-3), raio);
 }
 
+/** Triângulos da palma (leque a partir do pulso): dão à mão o aspecto de luva. */
+const PALMA: [number, number, number][] = [[0, 1, 5], [0, 5, 9], [0, 9, 13], [0, 13, 17]];
+const OPACIDADE = 0.5;
+
 /**
- * Mão "holográfica" de alto contraste: ossos como tubos e articulações coloridos pelo gesto,
- * sem sombreamento. Pistas de profundidade: anel no chão e linha vertical até ele.
+ * Mão "fantasma" no estilo Meta Quest: uma luva translúcida (tubos, articulações e palma
+ * com iluminação, para ter volume), colorida pelo gesto e desenhada por cima dos objetos,
+ * que continuam visíveis através dela. Pistas de profundidade: anel no chão e linha vertical.
  *
  * Modo direto: desenha exatamente onde a mão foi detectada.
  * Modo fluido: prevê o deslocamento da mão inteira e o segue continuamente.
@@ -42,6 +47,8 @@ export default function MaoVisual({ indice, sessaoRef, espessura = 1, pistasChao
   const sombra = useRef<THREE.Mesh>(null);
   const prumo = useRef<THREE.Mesh>(null);
   const matSombra = useRef<THREE.MeshBasicMaterial>(null);
+  const palma = useRef<THREE.Mesh>(null);
+  const posPalma = useMemo(() => new Float32Array(PALMA.length * 9), []);
   const aux = useMemo(() => new THREE.Vector3(), []);
   const exRef = useRef({
     pontos: Array.from({ length: 21 }, () => [0, 0, 0] as V3),
@@ -49,7 +56,7 @@ export default function MaoVisual({ indice, sessaoRef, espessura = 1, pistasChao
     seguidor: new SeguidorSuave(30),
     id: "",
   });
-  const raioOsso = 0.04 * espessura;
+  const raioOsso = 0.05 * espessura;
 
   useFrame((_, delta) => {
     const ex = exRef.current;
@@ -88,33 +95,59 @@ export default function MaoVisual({ indice, sessaoRef, espessura = 1, pistasChao
       if (osso) ligarCilindro(osso, ex.pontos[a], ex.pontos[b], raioOsso, aux);
     });
     ex.pontos.forEach((p, i) => juntas.current[i]?.position.set(...p));
+    if (palma.current) {
+      const attr = palma.current.geometry.attributes.position as THREE.BufferAttribute;
+      PALMA.forEach((tri, k) => tri.forEach((idx, v) => attr.setXYZ(3 * k + v, ...ex.pontos[idx])));
+      attr.needsUpdate = true;
+      palma.current.geometry.computeVertexNormals();
+      palma.current.geometry.computeBoundingSphere();
+    }
     if (pistasChao) {
       const chao = LIMITES_PADRAO.chao;
       sombra.current?.position.set(pega[0], chao + 0.015, pega[2]);
       if (prumo.current) ligarCilindro(prumo.current, pega, [pega[0], chao, pega[2]], 0.008, aux);
     }
     const cor = CORES_GESTO[m.gesto];
-    for (const osso of ossos.current) (osso?.material as THREE.MeshBasicMaterial | undefined)?.color.set(cor);
-    juntas.current.forEach((j, i) => {
-      if (j && !PONTAS.has(i)) (j.material as THREE.MeshBasicMaterial).color.set(cor);
-    });
+    const pintar = (malha: THREE.Mesh | null) => {
+      const mat = malha?.material as THREE.MeshStandardMaterial | undefined;
+      mat?.color.set(cor);
+      mat?.emissive.set(cor);
+    };
+    ossos.current.forEach(pintar);
+    juntas.current.forEach((j, i) => !PONTAS.has(i) && pintar(j));
+    pintar(palma.current);
     matSombra.current?.color.set(cor);
   });
 
+  // Material de luva: iluminado (dá volume), translúcido e sem escrever profundidade,
+  // para os objetos aparecerem através da mão.
+  const luva = { transparent: true, opacity: OPACIDADE, depthWrite: false, roughness: 0.35, metalness: 0, emissiveIntensity: 0.35 };
+
   return (
-    <group ref={grupo} visible={false}>
+    <group ref={grupo} visible={false} renderOrder={10}>
       {LIGACOES.map((_, k) => (
-        <mesh key={`o${k}`} ref={(el) => { ossos.current[k] = el; }}>
-          <cylinderGeometry args={[1, 1, 1, 10]} />
-          <meshBasicMaterial color="#7dd3fc" />
+        <mesh key={`o${k}`} ref={(el) => { ossos.current[k] = el; }} renderOrder={10}>
+          <cylinderGeometry args={[1, 1, 1, 14]} />
+          <meshStandardMaterial color="#7dd3fc" emissive="#7dd3fc" {...luva} />
         </mesh>
       ))}
       {Array.from({ length: 21 }, (_, i) => (
-        <mesh key={`j${i}`} ref={(el) => { juntas.current[i] = el; }}>
-          <sphereGeometry args={[(PONTAS.has(i) ? 0.05 : 0.045) * espessura, 14, 14]} />
-          <meshBasicMaterial color={PONTAS.has(i) ? "#ffffff" : "#7dd3fc"} />
+        <mesh key={`j${i}`} ref={(el) => { juntas.current[i] = el; }} renderOrder={10}>
+          <sphereGeometry args={[(PONTAS.has(i) ? 0.06 : 0.058) * espessura, 16, 16]} />
+          <meshStandardMaterial
+            color={PONTAS.has(i) ? "#ffffff" : "#7dd3fc"}
+            emissive={PONTAS.has(i) ? "#ffffff" : "#7dd3fc"}
+            {...luva}
+            opacity={PONTAS.has(i) ? 0.75 : OPACIDADE}
+          />
         </mesh>
       ))}
+      <mesh ref={palma} renderOrder={10}>
+        <bufferGeometry>
+          <bufferAttribute attach="attributes-position" args={[posPalma, 3]} />
+        </bufferGeometry>
+        <meshStandardMaterial color="#7dd3fc" emissive="#7dd3fc" side={THREE.DoubleSide} {...luva} opacity={0.3} />
+      </mesh>
       {pistasChao && (
         <>
           <mesh ref={sombra} rotation={[-Math.PI / 2, 0, 0]}>

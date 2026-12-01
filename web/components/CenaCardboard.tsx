@@ -4,7 +4,7 @@ import { Canvas } from "@react-three/fiber";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 
-import { CATALOGO } from "@/lib/catalogo";
+import { CATALOGO, CENARIOS, type IdCenario } from "@/lib/catalogo";
 import { MAPEAMENTO_CARDBOARD } from "@/lib/mapeamento";
 import { novaSessao, type SessaoMaos } from "@/lib/sessaoMaos";
 import type { V3 } from "@/lib/tipos";
@@ -13,6 +13,7 @@ import Cenario from "./cena/Cenario";
 import Logica from "./cena/Logica";
 import MaoVisual from "./cena/MaoVisual";
 import Objetos from "./cena/Objetos";
+import Piscina from "./cena/Piscina";
 import { ControleZoom, PainelRastreamento, SeletorCamera } from "./Controles";
 import { useCamera } from "./useCamera";
 import { useRastreador } from "./useRastreador";
@@ -36,6 +37,13 @@ export default function CenaCardboard() {
   const [painel, setPainel] = useState(false);
   const [giroscopio, setGiroscopio] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
+  const [cenario, setCenario] = useState<IdCenario>("objetos");
+
+  function trocarCenario() {
+    const novo: IdCenario = cenario === "objetos" ? "piscina" : "objetos";
+    sessaoRef.current.interacao.trocarCenario(CENARIOS[novo].objetos, CENARIOS[novo].limites);
+    setCenario(novo);
+  }
 
   useEffect(() => {
     const aoMudar = (e: DeviceOrientationEvent) => {
@@ -99,7 +107,8 @@ export default function CenaCardboard() {
         onClick={() => iniciado && setPainel((v) => !v)}
       >
         <Cenario tipo="ar" />
-        <Objetos objetos={CATALOGO} sessaoRef={sessaoRef} />
+        {cenario === "piscina" && <Piscina />}
+        <Objetos objetos={CENARIOS[cenario].objetos} sessaoRef={sessaoRef} />
         <MaoVisual indice={0} sessaoRef={sessaoRef} espessura={0.7} />
         <MaoVisual indice={1} sessaoRef={sessaoRef} espessura={0.7} />
         <CabecaEstereo posicao={POSICAO_CABECA} cabecaRef={cabecaRef} sessaoRef={sessaoRef} estereo={estereo} />
@@ -136,6 +145,7 @@ export default function CenaCardboard() {
             <button onClick={recentralizar} disabled={!giroscopio} title="a direção para onde você olha vira a frente">
               Recentralizar
             </button>
+            <button onClick={trocarCenario}>Cenário: {CENARIOS[cenario].nome}</button>
             <button onClick={() => sessaoRef.current.interacao.reiniciar()}>Reiniciar objetos</button>
             <button onClick={() => setPainel(false)}>Fechar</button>
           </div>
