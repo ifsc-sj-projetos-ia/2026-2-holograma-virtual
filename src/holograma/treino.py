@@ -99,9 +99,7 @@ def metricas(y, pred) -> dict:
 
 
 def figura_confusao(y, pred, titulo: str, caminho: Path) -> None:
-    import matplotlib
-
-    matplotlib.use("Agg")
+    # Sem forçar backend: em terminal sem tela o matplotlib já usa Agg; no notebook, inline.
     import matplotlib.pyplot as plt
     from sklearn.metrics import ConfusionMatrixDisplay
 

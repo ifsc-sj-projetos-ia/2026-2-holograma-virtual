@@ -28,9 +28,7 @@ LIGACOES = [(0, 1), (1, 2), (2, 3), (3, 4), (0, 5), (5, 6), (6, 7), (7, 8), (5, 
 
 
 def _plt():
-    import matplotlib
-
-    matplotlib.use("Agg")
+    # Sem forçar backend: em terminal sem tela o matplotlib já usa Agg; no notebook, inline.
     import matplotlib.pyplot as plt
 
     return plt
