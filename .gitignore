@@ -17,3 +17,5 @@ data/external/
 *.task
 !web/public/mediapipe/hand_landmarker.task
 .env
+# Vercel
+.vercel/
