@@ -73,7 +73,11 @@ O MediaPipe faz a parte de visão (onde estão os dedos). O **nosso modelo** dec
 
 Grava o gesto de voluntários com ID anônimo e consentimento, **só as coordenadas da mão**, no PC (webcam) e no Cardboard (câmera traseira, primeira pessoa). Serve para medir a mudança de domínio (experimentos E2–E4). Protocolo em [data/README.md](data/README.md).
 
-**Até agora:** 13.163 quadros de **1 pessoa** (p01), em **2 sessões** de gravação na webcam do PC, com as duas mãos e os 5 gestos. Ainda não há dados de outras pessoas nem do Cardboard.
+**Até agora:** 21.580 quadros de **1 pessoa** (p01), com as duas mãos e os 5 gestos:
+- 13.163 na **webcam do PC**, em 2 sessões;
+- 8.417 na **câmera traseira do celular**, em primeira pessoa (vê-se as costas da mão), em 1 sessão de 26 gravações.
+
+Ainda não há dados de outras pessoas.
 
 ## Modelo e resultados
 
@@ -126,6 +130,24 @@ Com uma pessoa só, a validação é **por sessão**: treina numa gravação e t
 - **Os dois sentidos diferem:** treinar na 1ª sessão e testar na 2ª dá 0,95; o inverso dá 0,79. A 1ª sessão é quase toda `PINCA` e tem pouco `OUTRO`, então ensina pouco sobre as outras classes.
 - **Vazamento (E5):** a divisão aleatória dá **0,995**, porque quadros quase iguais da mesma gravação caem no treino e no teste. A divisão por sessão dá 0,87–0,91. É o motivo de nunca dividir quadros ao acaso.
 - **Limite:** isso mede **personalização** (a mesma pessoa, a mesma webcam), não generalização. Para pessoas novas e para o Cardboard, faltam voluntários; com ≥ 2 pessoas o código passa sozinho a validar por pessoa.
+
+### E2–E4 no celular (câmera traseira, primeira pessoa)
+
+Uma pessoa e uma sessão: a validação é **por gravação** (treina em umas gravações de 10 s e testa em outras).
+
+| Experimento | Treino | F1 no celular | Punho | Pinça |
+|---|---|---|---|---|
+| E2 | só HaGRID | 0,717 | 0,78 | 0,63 |
+| Transferência | HaGRID + coleta do **PC** | 0,844 | 0,79 | 0,85 |
+| E3 | só a coleta do celular | 0,920 | 0,95 | 0,95 |
+| **E4 (app)** | **HaGRID + coleta do celular** | **0,954** | **0,96** | **0,98** |
+| E5 | divisão aleatória | 0,993 (inflado) | — | — |
+
+- **O celular é o domínio mais difícil:** em primeira pessoa a câmera vê as costas da mão, ao contrário da HaGRID e da webcam. Só com a HaGRID o F1 cai para 0,72.
+- **A coleta do PC ajuda, mas não basta:** ela leva o F1 a 0,84, mas o punho continua em 0,79.
+- **Dados do domínio certo resolvem:** com a coleta do celular o F1 vai a 0,95, e o punho a 0,96. É o modelo publicado no app.
+- **Pinça:** no app ela já não depende do modelo. É medida pela geometria (distância polegar–indicador / tamanho da mão, com histerese) e calibrada por pessoa. A coluna "Pinça" mostra o modelo, não o que o app usa.
+- **Limite:** continua sendo personalização (uma pessoa). Os F1 por grupo de gravações variam bastante (0,56 a 0,97), porque cada grupo tem poucos gestos.
 
 ### Desempenho no navegador (notebook de desenvolvimento, Chrome, GPU)
 

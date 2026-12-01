@@ -103,5 +103,8 @@ O código vem do projeto anterior, onde já foi testado:
 |---|---|---|---|---|---|
 | Sessão 1 | 427 | 405 | 1.681 | 383 | 323 |
 | Sessão 2 | 2.523 | 2.556 | 2.530 | 1.607 | 728 |
+| Celular (1 sessão, 26 gravações) | 2.042 | 1.463 | 2.144 | 2.072 | 696 |
+
+A coleta no **celular** (`propria_p01_cardboard_20261201-1844.csv`, câmera traseira em primeira pessoa) tem uma sessão só: E3 e E4 validam **por gravação**. Resultado no [README](../README.md): E2 0,72 → E4 0,95.
 
 Com uma pessoa só, E3 e E4 validam **por sessão** em vez de por pessoa. Resultados no [README](../README.md#e2e4-coleta-própria-1-pessoa-2-sessões-webcam-do-pc): E2 0,76 → E4 0,91 (F1-macro); E5 aleatório 0,995 mostra o vazamento.
