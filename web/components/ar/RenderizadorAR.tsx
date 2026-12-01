@@ -38,6 +38,8 @@ export interface ControleAR {
 
 /** Quadros seguidos com rastreamento real (não estimado) antes de pôr a mesa. */
 const QUADROS_ESTAVEIS = 20;
+/** Se o rastreamento não estabilizar, a mesa aparece mesmo assim depois disto (≈ 3 s a 30 fps). */
+const QUADROS_LIMITE = 90;
 
 interface Fundo {
   cena: THREE.Scene;
@@ -91,6 +93,7 @@ export default function RenderizadorAR({ sessaoRef, palcoRef, ceuRef, controleRe
     fundo: null as Fundo | null,
     olho: null as THREE.PerspectiveCamera | null,
     estaveis: 0,
+    quadros: 0,
     chaoY: null as number | null,
   });
 
@@ -113,7 +116,8 @@ export default function RenderizadorAR({ sessaoRef, palcoRef, ceuRef, controleRe
 
     // 0. Espera o ARCore rastrear de verdade: na pose "estimada" o mundo ainda vai pular.
     e.estaveis = pose.emulatedPosition ? 0 : e.estaveis + 1;
-    const pronto = e.palco !== null || e.estaveis >= QUADROS_ESTAVEIS;
+    e.quadros++;
+    const pronto = e.palco !== null || e.estaveis >= QUADROS_ESTAVEIS || e.quadros >= QUADROS_LIMITE;
     controle.status = pronto ? "pronto" : "procurando";
     palco.visible = pronto;
     const olhoY = pose.transform.position.y;

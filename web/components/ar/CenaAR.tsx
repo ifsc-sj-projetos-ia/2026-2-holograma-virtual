@@ -54,6 +54,22 @@ export default function CenaAR() {
   const [aoVivo, setAoVivo] = useState<{ status: ControleAR["status"]; seta: number | null }>({ status: "procurando", seta: null });
   const [erro, setErro] = useState<string | null>(null);
 
+  // O detector de mãos (~17 MB de modelo e runtime) começa a carregar ao abrir a página, num
+  // worker: assim já está pronto (ou quase) quando a pessoa entra na sessão.
+  const [detector, setDetector] = useState<"carregando" | "pronto" | "falhou">("carregando");
+  const iniciarDetector = r.iniciar;
+  useEffect(() => {
+    iniciarDetector("worker")
+      .then(() => {
+        sessaoRef.current.modo = "principal"; // mão desenhada onde foi detectada, sem predição
+        setDetector("pronto");
+      })
+      .catch((e) => {
+        setDetector("falhou");
+        setErro(`O detector de mãos não carregou: ${e instanceof Error ? e.message : String(e)}`);
+      });
+  }, [iniciarDetector]);
+
   useEffect(() => {
     navigator.xr?.isSessionSupported("immersive-ar").then((ok) => setSuporte(ok ? "sim" : "nao")).catch(() => setSuporte("nao"));
   }, []);
@@ -78,13 +94,12 @@ export default function CenaAR() {
       optionalFeatures: ["local-floor", "camera-access", "anchors", "dom-overlay"],
       domOverlay: { root: overlay.current },
     });
-    const detector = r.rastreador ? Promise.resolve() : r.iniciar("worker");
-    Promise.all([pedido, detector])
-      .then(async ([sessao]) => {
+    // A renderização começa JÁ: esperar o detector deixava a sessão só com a câmera do sistema.
+    pedido
+      .then(async (sessao) => {
         const gl = glRef.current!;
         const recursos = (sessao as XRSession & { enabledFeatures?: string[] }).enabledFeatures ?? [];
         if (!recursos.includes("camera-access")) setErro("O aparelho não liberou a câmera para o AR: as mãos não serão detectadas.");
-        sessaoRef.current.modo = "principal"; // mão desenhada onde foi detectada, sem predição
         controleRef.current.temChao = recursos.includes("local-floor");
         controleRef.current.status = "procurando";
         gl.xr.setReferenceSpaceType(controleRef.current.temChao ? "local-floor" : "local");
@@ -148,10 +163,10 @@ export default function CenaAR() {
 
       {/* Interface dentro da sessão (DOM overlay), por cima da imagem. */}
       <div ref={overlay} className={emSessao ? styles.overlay : styles.oculto}>
-        {emSessao && aoVivo.status === "procurando" &&
+        {emSessao && (aoVivo.status === "procurando" || detector === "carregando") &&
           metades.map((x) => (
             <p key={x} className={styles.aviso} style={{ left: `${x}%` }}>
-              procurando o chão · mova o celular devagar
+              {aoVivo.status === "procurando" ? "procurando o chão · mova o celular devagar" : "carregando o detector de mãos…"}
             </p>
           ))}
         {emSessao && aoVivo.status === "pronto" && aoVivo.seta !== null &&
