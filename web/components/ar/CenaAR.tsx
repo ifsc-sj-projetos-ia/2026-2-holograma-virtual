@@ -23,6 +23,9 @@ import styles from "./CenaAR.module.css";
 
 type Suporte = "verificando" | "sim" | "nao";
 
+/** Marca de versão no painel de diagnóstico (confirma que o celular não está com uma versão em cache). */
+const VERSAO = "ar-4";
+
 /**
  * Modo Celular (WebXR + ARCore, 6DoF): os objetos ficam presos a uma mesa no mundo real e
  * dá para caminhar até eles. Duas escolhas independentes:
@@ -40,6 +43,7 @@ export default function CenaAR() {
   const controleRef = useRef<ControleAR>({
     estereo: true, ajusteAltura: 0, reposicionar: false, tamanhoMao: 1, virtual: false, temChao: false,
     status: "procurando", seta: null,
+    debug: { quadros: 0, desenhos: 0, leituras: 0, caminho: "—", alvo: "—", mesa: "—", erro: "" },
   });
   const glRef = useRef<RootState["gl"] | null>(null);
   const overlay = useRef<HTMLDivElement>(null);
@@ -52,6 +56,20 @@ export default function CenaAR() {
   const [painel, setPainel] = useState(false);
   const [altura, setAltura] = useState(0);
   const [aoVivo, setAoVivo] = useState<{ status: ControleAR["status"]; seta: number | null }>({ status: "procurando", seta: null });
+  const [debug, setDebug] = useState("");
+
+  // Erros fora do laço (worker, promessas) também aparecem no painel.
+  useEffect(() => {
+    const registrar = (msg: string) => (controleRef.current.debug.erro = msg);
+    const aoErro = (ev: ErrorEvent) => registrar(ev.message);
+    const aoRejeitar = (ev: PromiseRejectionEvent) => registrar(String(ev.reason));
+    addEventListener("error", aoErro);
+    addEventListener("unhandledrejection", aoRejeitar);
+    return () => {
+      removeEventListener("error", aoErro);
+      removeEventListener("unhandledrejection", aoRejeitar);
+    };
+  }, []);
   const [erro, setErro] = useState<string | null>(null);
 
   // O detector de mãos (~17 MB de modelo e runtime) começa a carregar ao abrir a página, num
@@ -80,9 +98,15 @@ export default function CenaAR() {
     const id = setInterval(() => {
       const c = controleRef.current;
       setAoVivo((a) => (a.status === c.status && a.seta === c.seta ? a : { status: c.status, seta: c.seta }));
+      const d = c.debug;
+      setDebug(
+        `${VERSAO} · quadros ${d.quadros} · desenhos ${d.desenhos} · leituras ${d.leituras} · tela ${d.caminho} · alvo ${d.alvo}\n` +
+          `mesa ${d.mesa} · fundo ${c.virtual ? "virtual" : "câmera"} · detector ${r.rastreador ? r.rastreador.modo + " " + r.rastreador.delegate : "—"}` +
+          (d.erro ? `\nERRO: ${d.erro}` : ""),
+      );
     }, 150);
     return () => clearInterval(id);
-  }, [emSessao]);
+  }, [emSessao, r.rastreador]);
 
   function entrar() {
     setErro(null);
@@ -188,6 +212,7 @@ export default function CenaAR() {
         {emSessao && painel && (
           <div className={styles.painel}>
             <PainelRastreamento r={r} compacto />
+            <pre className={styles.debug}>{debug}</pre>
             <SeletorCenario valor={cenario.id} onChange={trocarCenario} />
             <Escolha rotulo="Fundo" opcoes={[["Câmera · AR", false], ["Virtual · VR", true]]} valor={virtual} onChange={escolherVirtual} />
             <Escolha rotulo="Óculos" opcoes={[["Cardboard", true], ["Sem óculos", false]]} valor={estereo} onChange={escolherEstereo} />

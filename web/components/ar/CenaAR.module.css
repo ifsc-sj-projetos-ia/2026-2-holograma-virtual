@@ -287,3 +287,14 @@
   background: var(--texto);
   color: var(--fundo);
 }
+
+.debug {
+  font-family: var(--mono);
+  font-size: 0.65rem;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  color: var(--suave);
+  border: 1px solid var(--borda);
+  border-radius: 8px;
+  padding: 6px 8px;
+}

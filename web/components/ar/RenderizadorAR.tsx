@@ -1,6 +1,6 @@
 "use client";
 
-import { useFrame } from "@react-three/fiber";
+import { useFrame, type RootState } from "@react-three/fiber";
 import { useRef, type RefObject } from "react";
 import * as THREE from "three";
 
@@ -34,6 +34,8 @@ export interface ControleAR {
   status: "procurando" | "pronto";
   /** Direção (rad, na tela: 0 = direita, π/2 = cima) até a mesa quando ela está fora da vista; null se visível. */
   seta: number | null;
+  /** Diagnóstico do laço (mostrado no painel): contadores, caminho de desenho e último erro. */
+  debug: { quadros: number; desenhos: number; leituras: number; caminho: string; alvo: string; mesa: string; erro: string };
 }
 
 /** Quadros seguidos com rastreamento real (não estimado) antes de pôr a mesa. */
@@ -92,12 +94,13 @@ export default function RenderizadorAR({ sessaoRef, palcoRef, ceuRef, controleRe
     pixels: null as Uint8ClampedArray | null,
     fundo: null as Fundo | null,
     olho: null as THREE.PerspectiveCamera | null,
+    camera: null as THREE.PerspectiveCamera | null,
     estaveis: 0,
     quadros: 0,
     chaoY: null as number | null,
   });
 
-  useFrame((state, delta, frame?: XRFrame) => {
+  const quadro = (state: RootState, delta: number, frame?: XRFrame) => {
     const gl = state.gl;
     const s = sessaoRef.current;
     const e = ex.current;
@@ -107,6 +110,8 @@ export default function RenderizadorAR({ sessaoRef, palcoRef, ceuRef, controleRe
       gl.render(state.scene, state.camera); // fora da sessão: prévia normal
       return;
     }
+    const dbg = controle.debug;
+    dbg.quadros++;
     const ref = gl.xr.getReferenceSpace();
     const pose = ref && frame.getViewerPose(ref);
     if (!pose) return;
@@ -192,6 +197,7 @@ export default function RenderizadorAR({ sessaoRef, palcoRef, ceuRef, controleRe
       e.vistas.set(t, { projecao: Float32Array.from(view.projectionMatrix), pose: Float32Array.from(pose.transform.matrix) });
       for (const k of e.vistas.keys()) if (t - k > 1500) e.vistas.delete(k);
       rastreador.enviarImagem(new ImageData(e.pixels!.slice(), W, H), t);
+      dbg.leituras++;
     }
     // A mão detectada volta (no worker) com o mesmo t: projeta pela câmera daquele instante.
     s.projetor = (pts, forma, t) => {
@@ -214,9 +220,33 @@ export default function RenderizadorAR({ sessaoRef, palcoRef, ceuRef, controleRe
     s.interacao.simular(Math.min(delta, 0.05));
 
     // 4. Desenho
-    if (controle.estereo && alvoXR) desenharEstereo(gl, alvoXR, view, pose, state.scene, fundo, olho, !!tex && !controle.virtual);
-    else gl.render(state.scene, state.camera); // tela única: o sistema desenha a câmera atrás
+    dbg.alvo = alvoXR ? `${alvoXR.width}×${alvoXR.height}` : "nenhum";
+    const p = pose.transform.position;
+    dbg.mesa = e.palco
+      ? `${palco.visible ? "visível" : "oculta"} a ${Math.hypot(palco.position.x - p.x, palco.position.z - p.z).toFixed(2)} m, ${(palco.position.y - p.y).toFixed(2)} m em y`
+      : "ainda não posicionada";
+    if (controle.estereo && alvoXR) {
+      dbg.caminho = "dividida";
+      desenharEstereo(gl, alvoXR, view, pose, state.scene, fundo, olho, !!tex && !controle.virtual);
+    } else {
+      // Tela única: câmera própria (o three a troca pela câmera do XR), como no diagnóstico.
+      dbg.caminho = "única";
+      const camera = (e.camera ??= new THREE.PerspectiveCamera(60, 1, 0.01, 60));
+      gl.render(state.scene, camera); // o sistema desenha a imagem da câmera atrás
+    }
+    dbg.desenhos++;
+  };
+
+  useFrame((state, delta, frame?: XRFrame) => {
+    try {
+      quadro(state, delta, frame);
+    } catch (erro) {
+      // Um erro aqui pararia o desenho de todos os quadros: registra e segue.
+      controleRef.current.debug.erro = erro instanceof Error ? `${erro.name}: ${erro.message}` : String(erro);
+      console.error(erro);
+    }
   }, 1);
+
 
   return null;
 }

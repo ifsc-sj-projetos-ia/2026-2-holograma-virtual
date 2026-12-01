@@ -1,12 +1,13 @@
 import * as THREE from "three";
 
 /**
- * Material "de vidro" da luva, no estilo das mãos do Meta Quest: o centro é quase
- * transparente e as bordas brilham (efeito fresnel: quanto mais a superfície fica de lado
- * para quem olha, mais brilha). Assim a mão real continua visível por baixo (AR) e, no
- * escuro (PC/VR), a mão aparece como um contorno luminoso, sem parecer um boneco de palito.
+ * Material da luva no estilo das mãos do Meta Quest: preto e branco — corpo escuro e
+ * translúcido com contorno branco (efeito fresnel: quanto mais a superfície fica de lado
+ * para quem olha, mais clara e opaca). A mão real continua visível por baixo (AR) e, no
+ * escuro (PC/VR), aparece como uma silhueta com borda branca.
+ * `cor` tinge só o contorno (branco = mão livre; levemente colorido ao segurar/apontar).
  */
-export function criarMaterialLuva(cor = "#9bdcff", opacidade = 1): THREE.ShaderMaterial {
+export function criarMaterialLuva(cor = "#ffffff", opacidade = 1): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
     uniforms: {
       cor: { value: new THREE.Color(cor) },
@@ -28,9 +29,10 @@ export function criarMaterialLuva(cor = "#9bdcff", opacidade = 1): THREE.ShaderM
       varying vec3 vNormal;
       varying vec3 vVista;
       void main() {
-        float borda = pow(1.0 - abs(dot(normalize(vNormal), normalize(vVista))), 2.2);
-        vec3 c = mix(cor * 0.55, mix(cor, vec3(1.0), 0.45), borda);
-        gl_FragColor = vec4(c, (0.12 + 0.88 * borda) * opacidade);
+        float borda = pow(1.0 - abs(dot(normalize(vNormal), normalize(vVista))), 2.5);
+        vec3 corpo = vec3(0.07);
+        vec3 c = mix(corpo, cor, smoothstep(0.15, 0.9, borda));
+        gl_FragColor = vec4(c, (0.42 + 0.58 * borda) * opacidade);
       }
     `,
     transparent: true,
