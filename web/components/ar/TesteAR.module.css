@@ -1,9 +1,9 @@
 .raiz {
   min-height: 100vh;
   min-height: 100dvh;
-  background: #0b1120;
-  color: #e2e8f0;
-  font-family: system-ui, sans-serif;
+  background: var(--fundo);
+  color: var(--texto);
+  font-family: var(--sans);
   padding: 16px;
   display: grid;
   justify-items: center;
@@ -15,8 +15,8 @@
   max-width: 640px;
   display: grid;
   gap: 12px;
-  background: #111a2e;
-  border: 1px solid #1e3a5f;
+  background: var(--superficie);
+  border: 1px solid var(--borda);
   border-radius: 12px;
   padding: 16px;
 }
@@ -26,15 +26,15 @@
 }
 
 .cartao a {
-  color: #7dd3fc;
+  color: var(--suave);
 }
 
 .raiz button {
   font: inherit;
   cursor: pointer;
-  border: 1px solid #38bdf8;
-  background: #0c4a6e;
-  color: #e0f2fe;
+  border: 1px solid var(--borda-forte);
+  background: transparent;
+  color: var(--texto);
   border-radius: 10px;
   padding: 10px 16px;
 }
@@ -62,7 +62,7 @@
 }
 
 .tabela dt {
-  color: #7dd3fc;
+  color: var(--suave);
 }
 
 /* DOM overlay da sessão AR: fica por cima da câmera. */
@@ -90,8 +90,8 @@
   max-width: min(420px, calc(100vw - 16px));
   padding: 8px 10px;
   border-radius: 10px;
-  background: rgb(11 18 32 / 0.75);
-  color: #e2e8f0;
+  background: rgb(0 0 0 / 0.75);
+  color: var(--texto);
   font: 0.75rem system-ui, sans-serif;
   pointer-events: auto;
   display: grid;

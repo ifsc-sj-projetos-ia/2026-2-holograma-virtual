@@ -2,7 +2,7 @@
 
 import { Canvas, type RootState } from "@react-three/fiber";
 import Link from "next/link";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type * as THREE from "three";
 
 import { CENARIOS } from "@/lib/catalogo";
@@ -17,13 +17,18 @@ import { PainelRastreamento } from "../Controles";
 import SeletorCenario from "../SeletorCenario";
 import { cenarioDaUrl, useCenario } from "../useCenario";
 import { useRastreador } from "../useRastreador";
+import CeuVR from "./CeuVR";
 import RenderizadorAR, { type ControleAR } from "./RenderizadorAR";
 import styles from "./CenaAR.module.css";
 
+type Suporte = "verificando" | "sim" | "nao";
+
 /**
- * Modo AR 6DoF (WebXR + ARCore): os objetos ficam presos a uma mesa virtual no mundo real —
- * dá para caminhar até eles — e a mão 3D cai exatamente sobre a mão real (câmera do ARCore
- * → MediaPipe → mão em metros). Tela dividida para o Cardboard ou tela única.
+ * Modo Celular (WebXR + ARCore, 6DoF): os objetos ficam presos a uma mesa no mundo real e
+ * dá para caminhar até eles. Duas escolhas independentes:
+ * - Fundo: câmera (realidade AUMENTADA) ou virtual (realidade VIRTUAL);
+ * - Óculos: Cardboard (tela dividida, mãos livres) ou sem óculos (tela única).
+ * A mão 3D é projetada pela câmera real (lib/maoMetrica.ts): cai exatamente sobre a mão.
  */
 export default function CenaAR() {
   const [inicial] = useState(() => cenarioDaUrl());
@@ -31,16 +36,37 @@ export default function CenaAR() {
   const { cenario, trocar: trocarCenario } = useCenario(sessaoRef, inicial);
   const r = useRastreador(sessaoRef);
   const palcoRef = useRef<THREE.Group>(null);
-  const controleRef = useRef<ControleAR>({ estereo: true, ajusteAltura: 0, reposicionar: false, tamanhoMao: 1 });
+  const ceuRef = useRef<THREE.Group>(null);
+  const controleRef = useRef<ControleAR>({
+    estereo: true, ajusteAltura: 0, reposicionar: false, tamanhoMao: 1, virtual: false, temChao: false,
+    status: "procurando", seta: null,
+  });
   const glRef = useRef<RootState["gl"] | null>(null);
   const overlay = useRef<HTMLDivElement>(null);
   const sessaoXR = useRef<XRSession | null>(null);
+  const [suporte, setSuporte] = useState<Suporte>(() => (navigator.xr ? "verificando" : "nao"));
   const [emSessao, setEmSessao] = useState(false);
   const [estereo, setEstereo] = useState(true);
+  const [virtual, setVirtual] = useState(false);
+  const [maoCrianca, setMaoCrianca] = useState(false);
   const [painel, setPainel] = useState(false);
   const [altura, setAltura] = useState(0);
-  const [maoCrianca, setMaoCrianca] = useState(false);
+  const [aoVivo, setAoVivo] = useState<{ status: ControleAR["status"]; seta: number | null }>({ status: "procurando", seta: null });
   const [erro, setErro] = useState<string | null>(null);
+
+  useEffect(() => {
+    navigator.xr?.isSessionSupported("immersive-ar").then((ok) => setSuporte(ok ? "sim" : "nao")).catch(() => setSuporte("nao"));
+  }, []);
+
+  // A interface lê o estado do laço do XR algumas vezes por segundo (sem re-renderizar a cada quadro).
+  useEffect(() => {
+    if (!emSessao) return;
+    const id = setInterval(() => {
+      const c = controleRef.current;
+      setAoVivo((a) => (a.status === c.status && a.seta === c.seta ? a : { status: c.status, seta: c.seta }));
+    }, 150);
+    return () => clearInterval(id);
+  }, [emSessao]);
 
   function entrar() {
     setErro(null);
@@ -57,12 +83,11 @@ export default function CenaAR() {
       .then(async ([sessao]) => {
         const gl = glRef.current!;
         const recursos = (sessao as XRSession & { enabledFeatures?: string[] }).enabledFeatures ?? [];
-        if (!recursos.includes("camera-access")) {
-          setErro("Este aparelho não liberou a imagem da câmera para o AR: as mãos não serão detectadas.");
-        }
-        // A mão é desenhada onde foi detectada (sem predição), como no modo direto.
-        sessaoRef.current.modo = "principal";
-        gl.xr.setReferenceSpaceType(recursos.includes("local-floor") ? "local-floor" : "local");
+        if (!recursos.includes("camera-access")) setErro("O aparelho não liberou a câmera para o AR: as mãos não serão detectadas.");
+        sessaoRef.current.modo = "principal"; // mão desenhada onde foi detectada, sem predição
+        controleRef.current.temChao = recursos.includes("local-floor");
+        controleRef.current.status = "procurando";
+        gl.xr.setReferenceSpaceType(controleRef.current.temChao ? "local-floor" : "local");
         await gl.xr.setSession(sessao);
         sessaoXR.current = sessao;
         setEmSessao(true);
@@ -72,12 +97,17 @@ export default function CenaAR() {
           setPainel(false);
         });
       })
-      .catch((e) => setErro(`Não foi possível entrar no AR: ${e instanceof Error ? e.message : String(e)}`));
+      .catch((e) => setErro(`Não foi possível entrar: ${e instanceof Error ? e.message : String(e)}`));
   }
 
-  function alternarEstereo() {
-    controleRef.current.estereo = !controleRef.current.estereo;
-    setEstereo(controleRef.current.estereo);
+  function escolherEstereo(v: boolean) {
+    controleRef.current.estereo = v;
+    setEstereo(v);
+  }
+
+  function escolherVirtual(v: boolean) {
+    controleRef.current.virtual = v;
+    setVirtual(v);
   }
 
   function alternarMao() {
@@ -90,83 +120,150 @@ export default function CenaAR() {
     setAltura(controleRef.current.ajusteAltura);
   }
 
+  // Avisos no centro da vista: em tela dividida, um em cada olho.
+  const metades = estereo ? [25, 75] : [50];
+
   return (
     <div className={styles.raiz}>
       <Canvas
         className={styles.canvas}
         gl={{ alpha: true, antialias: true }}
-        camera={{ position: [0, 0.6, 4.2], fov: 55, near: 0.01, far: 50 }}
+        camera={{ position: [0, 0.6, 4.2], fov: 55, near: 0.01, far: 80 }}
         onCreated={({ gl }) => {
           gl.xr.enabled = true;
           gl.setClearColor(0x000000, 0);
           glRef.current = gl;
         }}
       >
+        <CeuVR visivel={virtual} estrelas={cenario.id === "espaco"} ceuRef={ceuRef} />
         <group ref={palcoRef}>
           <Cenario tipo="mesa" />
           {cenario.id === "piscina" && <Piscina />}
           <Objetos key={cenario.id} objetos={cenario.objetos} sessaoRef={sessaoRef} />
-          <MaoVisual indice={0} sessaoRef={sessaoRef} espessura={0.55} pistasChao={false} />
-          <MaoVisual indice={1} sessaoRef={sessaoRef} espessura={0.55} pistasChao={false} />
+          <MaoVisual indice={0} sessaoRef={sessaoRef} espessura={0.8} pistasChao={false} />
+          <MaoVisual indice={1} sessaoRef={sessaoRef} espessura={0.8} pistasChao={false} />
         </group>
-        <RenderizadorAR sessaoRef={sessaoRef} palcoRef={palcoRef} controleRef={controleRef} rastreador={r.rastreador} />
+        <RenderizadorAR sessaoRef={sessaoRef} palcoRef={palcoRef} ceuRef={ceuRef} controleRef={controleRef} rastreador={r.rastreador} />
       </Canvas>
 
-      {/* Interface dentro da sessão AR (DOM overlay): fica por cima da câmera. */}
+      {/* Interface dentro da sessão (DOM overlay), por cima da imagem. */}
       <div ref={overlay} className={emSessao ? styles.overlay : styles.oculto}>
+        {emSessao && aoVivo.status === "procurando" &&
+          metades.map((x) => (
+            <p key={x} className={styles.aviso} style={{ left: `${x}%` }}>
+              procurando o chão · mova o celular devagar
+            </p>
+          ))}
+        {emSessao && aoVivo.status === "pronto" && aoVivo.seta !== null &&
+          metades.map((x) => (
+            <span
+              key={x}
+              className={styles.seta}
+              aria-label="os objetos estão nesta direção"
+              style={{ left: `${x}%`, transform: transformSeta(aoVivo.seta!) }}
+            >
+              →
+            </span>
+          ))}
         {emSessao && !painel && (
-          <button className={styles.engrenagem} onClick={() => setPainel(true)} aria-label="Configurações">⚙</button>
+          <button className={styles.engrenagem} onClick={() => setPainel(true)} aria-label="Configurações">
+            ···
+          </button>
         )}
         {emSessao && painel && (
           <div className={styles.painel}>
             <PainelRastreamento r={r} compacto />
             <SeletorCenario valor={cenario.id} onChange={trocarCenario} />
+            <Escolha rotulo="Fundo" opcoes={[["Câmera · AR", false], ["Virtual · VR", true]]} valor={virtual} onChange={escolherVirtual} />
+            <Escolha rotulo="Óculos" opcoes={[["Cardboard", true], ["Sem óculos", false]]} valor={estereo} onChange={escolherEstereo} />
             <div className={styles.linha}>
-              <span>Mesa {altura >= 0 ? "+" : ""}{Math.round(altura * 100)} cm</span>
-              <button onClick={() => mudarAltura(-1)} aria-label="Baixar a mesa">↓</button>
-              <button onClick={() => mudarAltura(1)} aria-label="Subir a mesa">↑</button>
+              <span className={styles.rotulo}>Mesa</span>
+              <button onClick={() => mudarAltura(-1)} aria-label="Baixar a mesa">−</button>
+              <span className={styles.valor}>{altura >= 0 ? "+" : ""}{Math.round(altura * 100)} cm</span>
+              <button onClick={() => mudarAltura(1)} aria-label="Subir a mesa">+</button>
               <button onClick={() => (controleRef.current.reposicionar = true)}>Trazer para a frente</button>
             </div>
             <div className={styles.linha}>
-              <button onClick={alternarEstereo}>{estereo ? "Tela única" : "Tela dividida"}</button>
               <button onClick={alternarMao} title="corrige a profundidade para mãos menores">
-                Mão: {maoCrianca ? "criança" : "adulto"}
+                Mão de {maoCrianca ? "criança" : "adulto"}
               </button>
               <button onClick={() => sessaoRef.current.interacao.reiniciar()}>Reiniciar objetos</button>
-              <button onClick={() => setPainel(false)}>Fechar</button>
-              <button onClick={() => void sessaoXR.current?.end()}>Sair do AR</button>
+            </div>
+            <div className={styles.linha}>
+              <button className={styles.primario} onClick={() => setPainel(false)}>Voltar</button>
+              <button onClick={() => void sessaoXR.current?.end()}>Sair</button>
             </div>
           </div>
         )}
       </div>
 
       {!emSessao && (
-        <section className={styles.inicio}>
-          <h1>Holograma Virtual · AR</h1>
-          <p>
-            Os objetos ficam presos a uma <b>mesa virtual no mundo real</b>: dá para caminhar até eles. Use o{" "}
-            <b>Chrome</b> no Android com ARCore.
-          </p>
-          <ol className={styles.passos}>
-            <li>Toque em <b>Entrar no AR</b> e aponte o celular para o chão por alguns segundos.</li>
-            <li>A mesa aparece à sua frente. Ajuste a altura no ⚙ (Mesa ↑/↓).</li>
-            <li>Coloque o celular no Cardboard e use as mãos: ✊/🤏 segura, girar o pulso gira.</li>
-          </ol>
-          <SeletorCenario valor={cenario.id} onChange={trocarCenario} />
-          <label className={styles.opcao}>
-            <input type="checkbox" checked={estereo} onChange={alternarEstereo} /> Tela dividida (Cardboard)
-          </label>
-          <button className={styles.primario} onClick={entrar}>Entrar no AR</button>
-          <p className={styles.aviso}>⚠️ Caminhe só em área livre: o Cardboard tapa a visão ao redor.</p>
-          <p className={styles.nota}>🔒 A câmera é processada só no celular; nada é enviado ou salvo.</p>
+        <main className={styles.inicio}>
+          <Link href="/" className={styles.voltar}>← início</Link>
+          <header>
+            <h1>Celular</h1>
+            <p>Segure objetos 3D com as mãos. Eles ficam presos no lugar: caminhe até eles.</p>
+          </header>
+
+          {suporte === "nao" ? (
+            <div className={styles.semSuporte}>
+              <p>Este navegador não oferece realidade aumentada (precisa de Android, Chrome e ARCore).</p>
+              <Link href={`/cardboard?cenario=${cenario.id}`} className={styles.botao}>Usar o modo simples (só giroscópio) →</Link>
+            </div>
+          ) : (
+            <>
+              <div className={styles.opcoes}>
+                <SeletorCenario valor={cenario.id} onChange={trocarCenario} />
+                <Escolha rotulo="Fundo" opcoes={[["Câmera · AR", false], ["Virtual · VR", true]]} valor={virtual} onChange={escolherVirtual} />
+                <Escolha rotulo="Óculos" opcoes={[["Cardboard", true], ["Sem óculos", false]]} valor={estereo} onChange={escolherEstereo} />
+              </div>
+              <button className={styles.entrar} onClick={entrar} disabled={suporte !== "sim"}>
+                {suporte === "verificando" ? "verificando o aparelho…" : "Entrar →"}
+              </button>
+              <ul className={styles.notas}>
+                <li><b>AR</b> mostra a sala pela câmera; <b>VR</b> troca a sala por um ambiente virtual.</li>
+                <li><b>Cardboard</b> divide a tela em dois olhos e deixa as mãos livres.</li>
+                <li>Caminhe só em área livre. A câmera é processada no aparelho; nada é enviado.</li>
+              </ul>
+            </>
+          )}
           {erro && <p className={styles.erro}>{erro}</p>}
-          <nav className={styles.links}>
-            <Link href="/">← Início</Link>
-            <Link href="/ar/diagnostico">Diagnóstico do aparelho</Link>
+          <nav className={styles.rodape}>
+            <Link href="/ar/diagnostico">diagnóstico</Link>
+            <Link href={`/cardboard?cenario=${cenario.id}`}>modo simples</Link>
           </nav>
-        </section>
+        </main>
       )}
       {emSessao && erro && <p className={styles.erroSessao}>{erro}</p>}
+    </div>
+  );
+}
+
+/** Seta afastada do centro da vista na direção dos objetos (ângulo de tela: 0 = direita, π/2 = cima). */
+function transformSeta(angulo: number): string {
+  const raio = Math.min(innerWidth * 0.18, innerHeight * 0.3);
+  const dx = Math.cos(angulo) * raio;
+  const dy = -Math.sin(angulo) * raio;
+  return `translate(-50%, -50%) translate(${dx}px, ${dy}px) rotate(${-angulo}rad)`;
+}
+
+/** Controle segmentado (duas opções lado a lado). */
+function Escolha<T>({ rotulo, opcoes, valor, onChange }: {
+  rotulo: string;
+  opcoes: [string, T][];
+  valor: T;
+  onChange: (v: T) => void;
+}) {
+  return (
+    <div className={styles.escolha} role="radiogroup" aria-label={rotulo}>
+      <span className={styles.rotulo}>{rotulo}</span>
+      <div className={styles.segmentos}>
+        {opcoes.map(([nome, v]) => (
+          <button key={nome} role="radio" aria-checked={v === valor} data-ativo={v === valor} onClick={() => onChange(v)}>
+            {nome}
+          </button>
+        ))}
+      </div>
     </div>
   );
 }

@@ -19,9 +19,9 @@
 .campo select,
 .campo input[type="range"] {
   font: inherit;
-  background: #0f172a;
-  color: #e2e8f0;
-  border: 1px solid #334155;
+  background: var(--superficie);
+  color: var(--texto);
+  border: 1px solid var(--borda);
   border-radius: 6px;
   padding: 4px 8px;
   max-width: 260px;
@@ -32,9 +32,9 @@
   font: inherit;
   font-size: 0.85rem;
   cursor: pointer;
-  border: 1px solid #38bdf8;
-  background: #0c4a6e;
-  color: #e0f2fe;
+  border: 1px solid var(--borda-forte);
+  background: transparent;
+  color: var(--texto);
   border-radius: 8px;
   padding: 4px 10px;
 }

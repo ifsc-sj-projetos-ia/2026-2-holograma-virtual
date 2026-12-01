@@ -1,13 +1,22 @@
+/* Base visual: preto, branco e cinzas; títulos em mono (ver app/layout.tsx). */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --fundo: #000000;
+  --superficie: #0a0a0a;
+  --texto: #f5f5f5;
+  --suave: #8a8a8a;
+  --apagado: #5c5c5c;
+  --borda: rgb(255 255 255 / 0.12);
+  --borda-forte: rgb(255 255 255 / 0.28);
+  --destaque: #9bdcff;
+  --mono: var(--fonte-mono), ui-monospace, monospace;
+  --sans: var(--fonte-texto), system-ui, sans-serif;
+  color-scheme: dark;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+* {
+  box-sizing: border-box;
+  padding: 0;
+  margin: 0;
 }
 
 html {
@@ -24,17 +33,11 @@ body {
   min-height: 100%;
   display: flex;
   flex-direction: column;
-  color: var(--foreground);
-  background: var(--background);
-  font-family: Arial, Helvetica, sans-serif;
+  color: var(--texto);
+  background: var(--fundo);
+  font-family: var(--sans);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-}
-
-* {
-  box-sizing: border-box;
-  padding: 0;
-  margin: 0;
 }
 
 a {
@@ -42,8 +45,7 @@ a {
   text-decoration: none;
 }
 
-@media (prefers-color-scheme: dark) {
-  html {
-    color-scheme: dark;
-  }
+:focus-visible {
+  outline: 1px solid var(--destaque);
+  outline-offset: 3px;
 }

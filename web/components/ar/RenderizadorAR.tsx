@@ -25,7 +25,19 @@ export interface ControleAR {
    * de uma mão adulta; numa mão de criança (≈ 0,75) a mão pareceria mais longe do que está.
    */
   tamanhoMao: number;
+  /** Fundo virtual (VR): esconde a câmera com a cúpula do CeuVR. */
+  virtual: boolean;
+  /** O espaço de referência tem o chão real em y = 0 (local-floor). */
+  temChao: boolean;
+  // ---- saídas do laço, lidas pela interface ----
+  /** "procurando": o ARCore ainda não estabilizou (a mesa ainda não apareceu). */
+  status: "procurando" | "pronto";
+  /** Direção (rad, na tela: 0 = direita, π/2 = cima) até a mesa quando ela está fora da vista; null se visível. */
+  seta: number | null;
 }
+
+/** Quadros seguidos com rastreamento real (não estimado) antes de pôr a mesa. */
+const QUADROS_ESTAVEIS = 20;
 
 interface Fundo {
   cena: THREE.Scene;
@@ -62,9 +74,10 @@ type QuadroComAncora = XRFrame & {
  * 3. avança a física;
  * 4. desenha: tela única (o sistema mostra a câmera atrás) ou dividida (Cardboard).
  */
-export default function RenderizadorAR({ sessaoRef, palcoRef, controleRef, rastreador }: {
+export default function RenderizadorAR({ sessaoRef, palcoRef, ceuRef, controleRef, rastreador }: {
   sessaoRef: RefObject<SessaoMaos>;
   palcoRef: RefObject<THREE.Group | null>;
+  ceuRef: RefObject<THREE.Group | null>;
   controleRef: RefObject<ControleAR>;
   rastreador: RastreadorAssincrono | null;
 }) {
@@ -77,6 +90,8 @@ export default function RenderizadorAR({ sessaoRef, palcoRef, controleRef, rastr
     pixels: null as Uint8ClampedArray | null,
     fundo: null as Fundo | null,
     olho: null as THREE.PerspectiveCamera | null,
+    estaveis: 0,
+    chaoY: null as number | null,
   });
 
   useFrame((state, delta, frame?: XRFrame) => {
@@ -96,8 +111,21 @@ export default function RenderizadorAR({ sessaoRef, palcoRef, controleRef, rastr
     const fundo = (e.fundo ??= criarFundo());
     const olho = (e.olho ??= criarOlho());
 
-    // 1. Palco: posicionado à frente na primeira pose (ou ao pedir), preso a uma âncora.
-    if (!e.palco || controle.reposicionar) {
+    // 0. Espera o ARCore rastrear de verdade: na pose "estimada" o mundo ainda vai pular.
+    e.estaveis = pose.emulatedPosition ? 0 : e.estaveis + 1;
+    const pronto = e.palco !== null || e.estaveis >= QUADROS_ESTAVEIS;
+    controle.status = pronto ? "pronto" : "procurando";
+    palco.visible = pronto;
+    const olhoY = pose.transform.position.y;
+    e.chaoY ??= controle.temChao ? 0 : olhoY - 1.5; // sem chão real: estimado 1,5 m abaixo dos olhos
+    const ceu = ceuRef.current;
+    if (ceu) {
+      const p = pose.transform.position;
+      ceu.position.set(p.x, e.chaoY, p.z);
+    }
+
+    // 1. Palco: posicionado à frente quando o rastreamento estabiliza (ou ao pedir), preso a uma âncora.
+    if (pronto && (!e.palco || controle.reposicionar)) {
       controle.reposicionar = false;
       const m = pose.transform.matrix;
       const p = pose.transform.position;
@@ -116,7 +144,9 @@ export default function RenderizadorAR({ sessaoRef, palcoRef, controleRef, rastr
       }
     }
     const daAncora = e.ancora && frame.getPose(e.ancora.anchorSpace, ref);
-    if (daAncora) {
+    if (!e.palco) {
+      // ainda procurando: nada a posicionar
+    } else if (daAncora) {
       const { position: p, orientation: o } = daAncora.transform;
       palco.position.set(p.x, p.y, p.z);
       palco.quaternion.set(o.x, o.y, o.z, o.w);
@@ -127,6 +157,7 @@ export default function RenderizadorAR({ sessaoRef, palcoRef, controleRef, rastr
     palco.position.y += controle.ajusteAltura;
     palco.scale.setScalar(METROS_POR_UNIDADE);
     palco.updateMatrixWorld(true);
+    controle.seta = e.palco ? direcaoForaDaVista(palco.position, pose.transform.matrix, view.projectionMatrix) : null;
 
     // 2. Imagem da câmera → MediaPipe (só quando o detector está livre: nunca acumula atraso).
     const camXR = (view as XRView & { camera?: CameraXR }).camera;
@@ -179,11 +210,24 @@ export default function RenderizadorAR({ sessaoRef, palcoRef, controleRef, rastr
     s.interacao.simular(Math.min(delta, 0.05));
 
     // 4. Desenho
-    if (controle.estereo && alvoXR) desenharEstereo(gl, alvoXR, view, pose, state.scene, fundo, olho, !!tex);
+    if (controle.estereo && alvoXR) desenharEstereo(gl, alvoXR, view, pose, state.scene, fundo, olho, !!tex && !controle.virtual);
     else gl.render(state.scene, state.camera); // tela única: o sistema desenha a câmera atrás
   }, 1);
 
   return null;
+}
+
+/**
+ * Se o ponto `alvo` (mundo) está fora da tela, a direção na tela até ele (rad; 0 = direita,
+ * π/2 = cima); se está visível, null. Atrás de quem olha, aponta para o lado mais curto.
+ */
+function direcaoForaDaVista(alvo: THREE.Vector3, pose: Float32Array, projecao: Float32Array): number | null {
+  const v = alvo.clone().applyMatrix4(new THREE.Matrix4().fromArray(pose).invert());
+  const atras = v.z > 0;
+  const x = (projecao[0] * v.x) / Math.max(Math.abs(v.z), 1e-3);
+  const y = (projecao[5] * v.y) / Math.max(Math.abs(v.z), 1e-3);
+  if (!atras && Math.abs(x) < 0.85 && Math.abs(y) < 0.85) return null;
+  return atras ? (v.x >= 0 ? 0 : Math.PI) : Math.atan2(y, x);
 }
 
 /**

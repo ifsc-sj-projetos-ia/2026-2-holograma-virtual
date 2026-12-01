@@ -8,7 +8,8 @@ import { LIMITES_PADRAO } from "@/lib/fisica";
 import { extrapolar, fatorPredicao, SeguidorSuave } from "@/lib/predicao";
 import type { SessaoMaos } from "@/lib/sessaoMaos";
 import type { V3 } from "@/lib/tipos";
-import { CORES_GESTO, LIGACOES } from "./constantes";
+import { CORES_LUVA, LIGACOES } from "./constantes";
+import { criarMaterialLuva, pintarLuva } from "./materialLuva";
 
 const CIMA = new THREE.Vector3(0, 1, 0);
 const PONTAS = new Set([4, 8, 12, 16, 20]);
@@ -24,7 +25,8 @@ function ligarCilindro(m: THREE.Object3D, a: V3, b: V3, raio: number, aux: THREE
 
 /** Triângulos da palma (leque a partir do pulso): dão à mão o aspecto de luva. */
 const PALMA: [number, number, number][] = [[0, 1, 5], [0, 5, 9], [0, 9, 13], [0, 13, 17]];
-const OPACIDADE = 0.5;
+/** Raio dos dedos (cápsulas: cilindros e articulações com o mesmo raio). */
+const RAIO_DEDO = 0.042;
 
 /**
  * Mão "fantasma" no estilo Meta Quest: uma luva translúcida (tubos, articulações e palma
@@ -56,7 +58,13 @@ export default function MaoVisual({ indice, sessaoRef, espessura = 1, pistasChao
     seguidor: new SeguidorSuave(30),
     id: "",
   });
-  const raioOsso = 0.05 * espessura;
+  const raioOsso = RAIO_DEDO * espessura;
+  // Um material por parte (o gesto tinge todas juntas); criados uma vez por mão.
+  const materiais = useMemo(() => {
+    const palma = criarMaterialLuva(undefined, 0.6);
+    palma.side = THREE.DoubleSide;
+    return { osso: criarMaterialLuva(), junta: criarMaterialLuva(), palma };
+  }, []);
 
   useFrame((_, delta) => {
     const ex = exRef.current;
@@ -107,46 +115,31 @@ export default function MaoVisual({ indice, sessaoRef, espessura = 1, pistasChao
       sombra.current?.position.set(pega[0], chao + 0.015, pega[2]);
       if (prumo.current) ligarCilindro(prumo.current, pega, [pega[0], chao, pega[2]], 0.008, aux);
     }
-    const cor = CORES_GESTO[m.gesto];
-    const pintar = (malha: THREE.Mesh | null) => {
-      const mat = malha?.material as THREE.MeshStandardMaterial | undefined;
-      mat?.color.set(cor);
-      mat?.emissive.set(cor);
-    };
-    ossos.current.forEach(pintar);
-    juntas.current.forEach((j, i) => !PONTAS.has(i) && pintar(j));
-    pintar(palma.current);
+    const cor = CORES_LUVA[m.gesto];
+    pintarLuva(materiais.osso, cor);
+    pintarLuva(materiais.junta, cor);
+    pintarLuva(materiais.palma, cor);
     matSombra.current?.color.set(cor);
   });
 
-  // Material de luva: iluminado (dá volume), translúcido e sem escrever profundidade,
-  // para os objetos aparecerem através da mão.
-  const luva = { transparent: true, opacity: OPACIDADE, depthWrite: false, roughness: 0.35, metalness: 0, emissiveIntensity: 0.35 };
-
+  // Luva de "vidro" (ver materialLuva.ts): desenhada por cima dos objetos (renderOrder) e
+  // sem escrever profundidade, para os objetos aparecerem através da mão.
   return (
     <group ref={grupo} visible={false} renderOrder={10}>
       {LIGACOES.map((_, k) => (
-        <mesh key={`o${k}`} ref={(el) => { ossos.current[k] = el; }} renderOrder={10}>
-          <cylinderGeometry args={[1, 1, 1, 14]} />
-          <meshStandardMaterial color="#7dd3fc" emissive="#7dd3fc" {...luva} />
+        <mesh key={`o${k}`} ref={(el) => { ossos.current[k] = el; }} renderOrder={10} material={materiais.osso}>
+          <cylinderGeometry args={[1, 1, 1, 16, 1, true]} />
         </mesh>
       ))}
       {Array.from({ length: 21 }, (_, i) => (
-        <mesh key={`j${i}`} ref={(el) => { juntas.current[i] = el; }} renderOrder={10}>
-          <sphereGeometry args={[(PONTAS.has(i) ? 0.06 : 0.058) * espessura, 16, 16]} />
-          <meshStandardMaterial
-            color={PONTAS.has(i) ? "#ffffff" : "#7dd3fc"}
-            emissive={PONTAS.has(i) ? "#ffffff" : "#7dd3fc"}
-            {...luva}
-            opacity={PONTAS.has(i) ? 0.75 : OPACIDADE}
-          />
+        <mesh key={`j${i}`} ref={(el) => { juntas.current[i] = el; }} renderOrder={10} material={materiais.junta}>
+          <sphereGeometry args={[raioOsso * (PONTAS.has(i) ? 1.05 : 1), 16, 12]} />
         </mesh>
       ))}
-      <mesh ref={palma} renderOrder={10}>
+      <mesh ref={palma} renderOrder={10} material={materiais.palma}>
         <bufferGeometry>
           <bufferAttribute attach="attributes-position" args={[posPalma, 3]} />
         </bufferGeometry>
-        <meshStandardMaterial color="#7dd3fc" emissive="#7dd3fc" side={THREE.DoubleSide} {...luva} opacity={0.3} />
       </mesh>
       {pistasChao && (
         <>

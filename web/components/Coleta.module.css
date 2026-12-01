@@ -1,9 +1,9 @@
 .raiz {
   min-height: 100vh;
   min-height: 100dvh;
-  background: #0b1120;
-  color: #e2e8f0;
-  font-family: system-ui, sans-serif;
+  background: var(--fundo);
+  color: var(--texto);
+  font-family: var(--sans);
   padding: 16px;
   display: grid;
   gap: 16px;
@@ -20,7 +20,7 @@
 }
 
 .topo a {
-  color: #7dd3fc;
+  color: var(--suave);
 }
 
 .topo h1 {
@@ -30,8 +30,8 @@
 .cartao {
   width: 100%;
   max-width: 960px;
-  background: #111a2e;
-  border: 1px solid #1e3a5f;
+  background: var(--superficie);
+  border: 1px solid var(--borda);
   border-radius: 12px;
   padding: 16px;
   display: grid;
@@ -51,9 +51,9 @@
 .campo input,
 .campo select {
   font: inherit;
-  background: #0f172a;
-  color: #e2e8f0;
-  border: 1px solid #334155;
+  background: var(--superficie);
+  color: var(--texto);
+  border: 1px solid var(--borda);
   border-radius: 8px;
   padding: 8px 10px;
   max-width: 320px;
@@ -82,9 +82,9 @@
 .raiz button {
   font: inherit;
   cursor: pointer;
-  border: 1px solid #38bdf8;
+  border: 1px solid var(--borda-forte);
   background: #0f2a44;
-  color: #e0f2fe;
+  color: var(--texto);
   border-radius: 10px;
   padding: 10px 16px;
 }

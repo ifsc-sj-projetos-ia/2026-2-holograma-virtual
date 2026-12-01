@@ -1,6 +1,7 @@
 "use client";
 
 import { Canvas } from "@react-three/fiber";
+import Link from "next/link";
 import { useRef, useState } from "react";
 
 import { MAPEAMENTO_PC, type ModoProfundidade } from "@/lib/mapeamento";
@@ -69,15 +70,13 @@ export default function CenaPC() {
 
       {!iniciado && (
         <div className={styles.inicio}>
-          <h1>Holograma Virtual · modo PC</h1>
+          <Link href="/" className={styles.voltar}>← início</Link>
+          <h1>Computador</h1>
           <p>
-            Use as mãos na frente da webcam para <b>segurar</b> (✊ ou 🤏), <b>girar</b> (gire o pulso),{" "}
-            <b>arremessar</b> (abra a mão em movimento) e <b>redimensionar</b> (🤏 com as duas mãos e afaste).
-            ☝️ parado por 2 s reinicia a cena.
+            Mostre as mãos para a webcam. Punho ou pinça segura, girar o pulso gira, abrir a mão em movimento arremessa e
+            duas pinças afastando mudam o tamanho.
           </p>
-          <p className={styles.privacidade}>
-            🔒 A imagem da câmera é processada só neste computador e nunca é enviada ou salva.
-          </p>
+          <p className={styles.privacidade}>A imagem da câmera é processada só neste computador e nunca é enviada.</p>
           <SeletorCenario valor={cenario.id} onChange={trocarCenario} />
           <SeletorCamera rotulo="Webcam" cameras={cameras} cameraId={cameraId} onChange={trocarCamera} />
           <button onClick={iniciar} disabled={!video}>Iniciar câmera</button>

@@ -2,9 +2,9 @@
   position: fixed;
   inset: 0;
   height: 100dvh;
-  background: #0b1220;
-  color: #e2e8f0;
-  font-family: system-ui, sans-serif;
+  background: var(--fundo);
+  color: var(--texto);
+  font-family: var(--sans);
 }
 
 .canvas {
@@ -42,22 +42,37 @@
   gap: 12px;
   padding: 24px max(24px, calc((100vw - 640px) / 2));
   text-align: center;
-  background: rgb(11 18 32 / 0.6);
+  background: rgb(0 0 0 / 0.6);
   backdrop-filter: blur(4px);
 }
 
 .inicio h1 {
-  font-size: 1.8rem;
+  font-family: var(--mono);
+  font-weight: 400;
+  font-size: 2.2rem;
+  letter-spacing: -0.04em;
   margin: 0;
+}
+
+.inicio p {
+  color: var(--suave);
+  max-width: 52ch;
+  line-height: 1.5;
+}
+
+.voltar {
+  font-family: var(--mono);
+  font-size: 0.8rem;
+  color: var(--suave);
 }
 
 .inicio button,
 .hud button {
   font: inherit;
   cursor: pointer;
-  border: 1px solid #7dd3fc;
-  background: #0c4a6e;
-  color: #e0f2fe;
+  border: 1px solid var(--borda-forte);
+  background: transparent;
+  color: var(--texto);
   border-radius: 8px;
   padding: 8px 16px;
 }
@@ -86,7 +101,7 @@
   gap: 4px;
   padding: 10px 14px;
   border-radius: 10px;
-  background: rgb(15 23 42 / 0.75);
+  background: rgb(0 0 0 / 0.75);
   font-size: 0.9rem;
   max-width: calc(100vw - 24px);
 }
@@ -114,9 +129,9 @@
   z-index: 4;
   font: inherit;
   cursor: pointer;
-  border: 1px solid #7dd3fc;
-  background: #0c4a6e;
-  color: #e0f2fe;
+  border: 1px solid var(--borda-forte);
+  background: transparent;
+  color: var(--texto);
   border-radius: 8px;
   line-height: 1;
 }
@@ -172,9 +187,9 @@
 
 .seletor select {
   font: inherit;
-  background: #0f172a;
-  color: #e2e8f0;
-  border: 1px solid #334155;
+  background: var(--superficie);
+  color: var(--texto);
+  border: 1px solid var(--borda);
   border-radius: 6px;
   padding: 4px 8px;
   max-width: 260px;

@@ -9,6 +9,15 @@ export const CORES_GESTO: Record<Gesto, string> = {
   OUTRO: "#94a3b8",
 };
 
+/** Tom da luva por gesto: discreto (a luva é quase branca e só ganha cor ao segurar/apontar). */
+export const CORES_LUVA: Record<Gesto, string> = {
+  ABERTA: "#a5e3ff",
+  PUNHO: "#ffc38a",
+  PINCA: "#ffe58a",
+  APONTAR: "#c9b8ff",
+  OUTRO: "#d6dee8",
+};
+
 export const NOMES_GESTO: Record<Gesto, string> = {
   ABERTA: "✋ aberta",
   PUNHO: "✊ punho",
