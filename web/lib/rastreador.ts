@@ -57,20 +57,18 @@ export async function listarCameras(): Promise<MediaDeviceInfo[]> {
   return todos.filter((d) => d.kind === "videoinput");
 }
 
-const CHAVE_CAMERA = "holograma.camera";
-
-/** Lembra a webcam escolhida neste navegador (a falta de armazenamento não quebra o app). */
-export function salvarCamera(id: string): void {
+/** Lembra a câmera escolhida neste navegador (a falta de armazenamento não quebra o app). */
+export function salvarCamera(id: string, chave = "holograma.camera"): void {
   try {
-    localStorage.setItem(CHAVE_CAMERA, id);
+    localStorage.setItem(chave, id);
   } catch {
     /* modo privado ou armazenamento bloqueado */
   }
 }
 
-export function lerCameraSalva(): string {
+export function lerCameraSalva(chave = "holograma.camera"): string {
   try {
-    return localStorage.getItem(CHAVE_CAMERA) ?? "";
+    return localStorage.getItem(chave) ?? "";
   } catch {
     return "";
   }

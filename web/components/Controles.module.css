@@ -1,0 +1,45 @@
+.grupo {
+  display: grid;
+  gap: 6px;
+}
+
+.linha {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.campo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.campo select,
+.campo input[type="range"] {
+  font: inherit;
+  background: #0f172a;
+  color: #e2e8f0;
+  border: 1px solid #334155;
+  border-radius: 6px;
+  padding: 4px 8px;
+  max-width: 260px;
+}
+
+.grupo button,
+.linha button {
+  font: inherit;
+  font-size: 0.85rem;
+  cursor: pointer;
+  border: 1px solid #38bdf8;
+  background: #0c4a6e;
+  color: #e0f2fe;
+  border-radius: 8px;
+  padding: 4px 10px;
+}
+
+.grupo button:disabled {
+  opacity: 0.5;
+  cursor: wait;
+}
