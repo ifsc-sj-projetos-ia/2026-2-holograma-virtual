@@ -1,4 +1,4 @@
-import { Permanencia, raioAtinge, type Alvo, type Raio } from "./apontar";
+import { miraInteligente, Permanencia, TEMPO_MIRA_INFO, TEMPO_SELECAO, type Alvo, type Raio } from "./apontar";
 import { colidirEsferas, empurrarVarredura, type Esfera } from "./colisoes";
 import { LIMITES_PADRAO, passoFisica, type CorpoFisico, type Limites } from "./fisica";
 import { ABERTURA_PARA_PECAS, MONTAGENS, posicaoPeca } from "./montagens";
@@ -170,7 +170,7 @@ export class Interacao {
   /** Informação selecionada apontando (o cartão 3D), ou null. */
   info: InfoApontada | null = null;
   /** O que cada mão está apontando agora e o progresso da seleção (0..1). */
-  apontado = new Map<string, { id: string; progresso: number }>();
+  apontado = new Map<string, { id: string; progresso: number; tempo: number }>();
   private permanencia = new Permanencia();
 
 
@@ -284,15 +284,20 @@ export class Interacao {
       // Laser da mão: com a mão livre, mira o objeto (livre) que o raio atinge.
       this.atualizarMira(e, m, t);
 
-      // Apontar: sobre um objeto (ou peça) mostra a informação.
-      const alvo = e.gesto === "APONTAR" && !m.segurando && e.raio ? raioAtinge(e.raio, this.alvosApontaveis()) : null;
-      if (alvo) this.apontado.set(e.id, { id: alvo.id, progresso: 0 });
-      else this.apontado.delete(e.id);
-      if (alvo && e.raio) {
-        // O cursor do laser vai até o alvo apontado (ex.: uma peça dentro do conjunto aberto).
-        const { origem: o, dir: d } = e.raio;
-        const dist = Math.max(0, alvo.t);
-        this.miras.set(e.id, { id: m.mira, fim: [o[0] + d[0] * dist, o[1] + d[1] * dist, o[2] + d[2] * dist] });
+      // Informação: ☝️ apontando (0,4 s) ou só a MIRA da mão livre parada num objeto (1 s).
+      // Com o conjunto aberto, os alvos são as peças. A mira é inteligente (magnetismo).
+      const livre = !m.segurando && e.raio && (e.gesto === "APONTAR" || !GESTOS_DE_SEGURAR.has(e.gesto));
+      const alvo = livre ? miraInteligente(e.raio!, this.alvosApontaveis()) : null;
+      if (alvo) {
+        this.apontado.set(e.id, { id: alvo.id, progresso: 0, tempo: e.gesto === "APONTAR" ? TEMPO_SELECAO : TEMPO_MIRA_INFO });
+        // O cursor do laser vai até o alvo (ex.: uma peça dentro do conjunto aberto).
+        const { origem: o, dir: d } = e.raio!;
+        const fim: V3 = alvo.direto
+          ? [o[0] + d[0] * Math.max(0, alvo.t), o[1] + d[1] * Math.max(0, alvo.t), o[2] + d[2] * Math.max(0, alvo.t)]
+          : this.posicaoAlvo(alvo.id)?.pos ?? o;
+        this.miras.set(e.id, { id: m.mira, fim });
+      } else {
+        this.apontado.delete(e.id);
       }
       const apontandoVazio = e.gesto === "APONTAR" && !m.segurando && !alvo;
       m.apontarDesde = apontandoVazio ? (m.apontarDesde ?? t) : null;
@@ -377,7 +382,7 @@ export class Interacao {
     const livres = this.objetos
       .filter((o) => !o.seguradoPor)
       .map((o) => ({ id: o.id, pos: o.pos, raio: o.raio * o.escala * (1 + o.explosao) }));
-    const hit = raioAtinge(e.raio, livres, 1);
+    const hit = miraInteligente(e.raio, livres);
     // A mira "gruda" por um instante: ao fechar a mão, a forma muda e o raio se desloca
     // antes de o gesto de pegar ser confirmado pelo filtro.
     if (hit && !GESTOS_DE_SEGURAR.has(e.gesto)) {
@@ -386,9 +391,12 @@ export class Interacao {
     } else if (!hit && t - m.miraEm > MIRA_GRUDA) {
       m.mira = null;
     }
-    const dist = hit ? Math.max(0, hit.t) : ALCANCE_LASER;
+    // O laser termina no objeto: no ponto atingido ou, pelo magnetismo, no centro dele.
     const { origem: o, dir: d } = e.raio;
-    this.miras.set(e.id, { id: m.mira, fim: [o[0] + d[0] * dist, o[1] + d[1] * dist, o[2] + d[2] * dist] });
+    const alvoObj = hit && !hit.direto ? this.objeto(hit.id) : undefined;
+    const dist = hit ? Math.max(0, hit.t) : ALCANCE_LASER;
+    const fim: V3 = alvoObj ? [...alvoObj.pos] as V3 : [o[0] + d[0] * dist, o[1] + d[1] * dist, o[2] + d[2] * dist];
+    this.miras.set(e.id, { id: m.mira, fim });
   }
 
   /** Objeto na mira de uma mão (destacado na cena). */
@@ -421,8 +429,8 @@ export class Interacao {
 
   /** Seleção por permanência (todas as mãos juntas) e o texto do cartão. */
   private atualizarInfo(t: number): void {
-    const apontando = [...this.apontado.values()][0]?.id ?? null;
-    const progresso = this.permanencia.atualizar(t, apontando);
+    const primeiro = [...this.apontado.values()][0];
+    const progresso = this.permanencia.atualizar(t, primeiro?.id ?? null, primeiro?.tempo);
     for (const a of this.apontado.values()) a.progresso = progresso;
     const sel = this.permanencia.selecionado;
     if (!sel) {

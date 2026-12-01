@@ -39,6 +39,23 @@ describe("apontar para aprender", () => {
     expect(it_.apontado.get("R")?.id).toBe("cubo");
   });
 
+  it("só passar a MIRA (mão aberta) num objeto por 1 s mostra a informação, sem gesto especial", () => {
+    const it_ = new Interacao(LIMITES_PADRAO, comInfo, 0);
+    const cubo = it_.objeto("cubo")!;
+    rodar(it_, 0, 15, () => [apontandoPara(cubo.pos, "ABERTA")]); // 0,5 s
+    expect(it_.info).toBeNull();
+    expect(it_.apontado.get("R")?.id).toBe("cubo"); // anel de progresso aparecendo
+    rodar(it_, 0.5, 18, () => [apontandoPara(cubo.pos, "ABERTA")]); // > 1 s no total
+    expect(it_.info?.titulo).toBe("CUBO");
+  });
+
+  it("mira quase certa (fora do objeto, mas perto) também mostra, pelo magnetismo", () => {
+    const it_ = new Interacao(LIMITES_PADRAO, comInfo, 0);
+    const c = it_.objeto("cubo")!;
+    rodar(it_, 0, 40, () => [apontandoPara([c.pos[0] - 0.6, c.pos[1] + 0.3, c.pos[2]], "ABERTA")]);
+    expect(it_.info?.titulo).toBe("CUBO");
+  });
+
   it("apontar (para um objeto ou para o vazio) com uma mão nunca reinicia a cena", () => {
     const it_ = new Interacao(LIMITES_PADRAO, comInfo, 0);
     const cubo = it_.objeto("cubo")!;

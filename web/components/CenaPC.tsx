@@ -90,8 +90,8 @@ export default function CenaPC() {
           <h1>Computador</h1>
           <p>
             Mostre as mãos para a webcam. O laser da mão mira; pinça ou punho segura (até de longe), girar o pulso gira e
-            abrir a mão em movimento arremessa. Apontar mostra informações; duas mãos afastando abrem peças e mudam o
-            tamanho.
+            abrir a mão em movimento arremessa. Deixe a mira 1 s num objeto (ou aponte) para ver informações; duas mãos
+            afastando abrem peças e mudam o tamanho.
           </p>
           <p className={styles.privacidade}>A imagem da câmera é processada só neste computador e nunca é enviada.</p>
           <SeletorCenario valor={cenario.id} onChange={trocarCenario} />

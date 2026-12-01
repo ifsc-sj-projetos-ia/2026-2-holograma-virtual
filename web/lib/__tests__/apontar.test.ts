@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { Permanencia, raioAtinge, raioDaMao, raioDoOlhar, raioDoOmbro, suavizarRaio, type Alvo } from "../apontar";
+import { miraInteligente, Permanencia, raioAtinge, raioDaMao, raioDoOlhar, raioDoOmbro, suavizarRaio, type Alvo } from "../apontar";
 
 const ALVOS: Alvo[] = [
   { id: "perto", pos: [0, 0, -2], raio: 0.3 },
@@ -112,5 +112,29 @@ describe("suavizarRaio", () => {
     expect(r.origem[0]).toBeCloseTo(0.5);
     expect(Math.hypot(...r.dir)).toBeCloseTo(1);
     expect(suavizarRaio(undefined, b)).toBe(b);
+  });
+});
+
+describe("miraInteligente (magnetismo)", () => {
+  const alvos: Alvo[] = [
+    { id: "perto-do-raio", pos: [0.6, 0, -3], raio: 0.2 },
+    { id: "longe-do-raio", pos: [2.5, 0, -3], raio: 0.2 },
+  ];
+
+  it("sem acerto direto, gruda no objeto mais próximo da direção do raio", () => {
+    const r = miraInteligente({ origem: [0, 0, 0], dir: [0, 0, -1] }, alvos);
+    expect(r?.id).toBe("perto-do-raio");
+    expect(r?.direto).toBe(false);
+  });
+
+  it("acerto direto tem prioridade", () => {
+    const r = miraInteligente({ origem: [0, 0, 0], dir: [0.2, 0, -1].map((v) => v / Math.hypot(0.2, 1)) as [number, number, number] }, alvos);
+    expect(r?.id).toBe("perto-do-raio");
+    expect(r?.direto).toBe(true);
+  });
+
+  it("fora do cone (ou atrás da mão) não gruda", () => {
+    expect(miraInteligente({ origem: [0, 0, 0], dir: [0, 1, 0] }, alvos)).toBeNull();
+    expect(miraInteligente({ origem: [0, 0, 0], dir: [0, 0, 1] }, alvos)).toBeNull();
   });
 });

@@ -21,8 +21,10 @@ export interface Alvo {
 
 /** Folga: o alvo "pega" um pouco além do raio de colisão (apontar com precisão é difícil). */
 export const FOLGA_ALVO = 1.25;
-/** Tempo apontando para o mesmo alvo até selecionar (evita piscar ao passar o dedo). */
+/** Tempo apontando (☝️) para o mesmo alvo até selecionar (evita piscar ao passar o dedo). */
 export const TEMPO_SELECAO = 0.4;
+/** Tempo com a MIRA da mão livre parada num objeto até mostrar a informação (sem gesto especial). */
+export const TEMPO_MIRA_INFO = 1.0;
 /** Quanto tempo o cartão fica visível depois de deixar de apontar. */
 export const DURACAO_INFO = 6;
 
@@ -124,6 +126,36 @@ export function raioAtinge(raio: Raio, alvos: readonly Alvo[], folga = FOLGA_ALV
   return melhor;
 }
 
+/** Cone da mira inteligente: o laser "gruda" no objeto mais próximo da direção dele até este ângulo. */
+export const ANGULO_MIRA = (25 * Math.PI) / 180;
+
+/**
+ * Mira inteligente (magnetismo, como o cone de tolerância das mãos do Quest): primeiro o que
+ * o raio atinge de fato; se nada, o alvo cuja direção (descontado o tamanho dele) fica mais
+ * perto da direção do raio, dentro de `anguloMax`. `direto` diz se o raio atingiu mesmo.
+ */
+export function miraInteligente(
+  raio: Raio, alvos: readonly Alvo[], anguloMax = ANGULO_MIRA, folga = 1,
+): { id: string; t: number; direto: boolean } | null {
+  const hit = raioAtinge(raio, alvos, folga);
+  if (hit) return { ...hit, direto: true };
+  let melhor: { id: string; t: number; direto: boolean } | null = null;
+  let melhorAng = anguloMax;
+  for (const a of alvos) {
+    const v: V3 = [a.pos[0] - raio.origem[0], a.pos[1] - raio.origem[1], a.pos[2] - raio.origem[2]];
+    const d = Math.hypot(v[0], v[1], v[2]);
+    if (d < 1e-6) continue;
+    const cos = (v[0] * raio.dir[0] + v[1] * raio.dir[1] + v[2] * raio.dir[2]) / d;
+    if (cos <= 0) continue; // atrás da mão
+    const ang = Math.acos(Math.min(1, cos)) - Math.asin(Math.min(1, a.raio / d)); // até a borda do alvo
+    if (ang < melhorAng) {
+      melhorAng = ang;
+      melhor = { id: a.id, t: d, direto: false };
+    }
+  }
+  return melhor;
+}
+
 /**
  * Seleção por permanência: o mesmo alvo por `tempo` segundos seleciona. A seleção fica
  * até outro alvo ser selecionado ou passar `duracao` segundos sem apontar para ela.
@@ -136,19 +168,22 @@ export class Permanencia {
 
   constructor(private tempo = TEMPO_SELECAO, private duracao = DURACAO_INFO) {}
 
-  /** `alvo`: o que está sendo apontado agora (null = nada). Devolve o progresso (0..1) do candidato. */
-  atualizar(t: number, alvo: string | null): number {
+  /**
+   * `alvo`: o que está sendo apontado agora (null = nada). `tempo`: quanto segurar para
+   * selecionar (☝️ apontar é mais rápido que só passar a mira). Devolve o progresso (0..1).
+   */
+  atualizar(t: number, alvo: string | null, tempo = this.tempo): number {
     if (alvo !== this.candidato) {
       this.candidato = alvo;
       this.desde = t;
     }
     if (alvo && alvo === this.selecionado) this.vistoEm = t;
-    if (alvo && t - this.desde >= this.tempo && alvo !== this.selecionado) {
+    if (alvo && t - this.desde >= tempo && alvo !== this.selecionado) {
       this.selecionado = alvo;
       this.vistoEm = t;
     }
     if (this.selecionado && t - this.vistoEm > this.duracao) this.selecionado = null;
-    return alvo ? Math.min(1, (t - this.desde) / this.tempo) : 0;
+    return alvo ? Math.min(1, (t - this.desde) / tempo) : 0;
   }
 
   limpar(): void {
