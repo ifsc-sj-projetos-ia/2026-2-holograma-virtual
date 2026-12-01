@@ -63,6 +63,31 @@ export function raioDaMao(olho: V3, mao: V3): Raio {
   return { origem: mao, dir: [d[0] / m, d[1] / m, d[2] / m] };
 }
 
+/** Ombro a partir da CABEÇA (em metros), como no Meta Quest: para o lado e abaixo dos olhos. */
+export const OMBRO_CABECA = { lado: 0.18, abaixo: 0.2 };
+
+/**
+ * Laser com a pose real da cabeça (modo Celular/AR): o ombro fica ao lado e abaixo dos olhos
+ * e o raio vai do ombro, passando pela mão, para a frente — como o raio das mãos do Quest.
+ * (O modelo de `raioDaMao`, com o ombro relativo à mão, serve no PC, onde a mão fica longe
+ * da câmera; com a mão a 30–50 cm do rosto ele apontaria para cima.)
+ * `frente`: direção do olhar; `metrosPorUnidade`: escala da cena.
+ */
+export function raioDoOmbro(olho: V3, frente: V3, mao: V3, metrosPorUnidade: number): Raio {
+  // "lado" = direita de quem olha, no plano horizontal
+  let fx = frente[0];
+  let fz = frente[2];
+  const n = Math.hypot(fx, fz) || 1;
+  [fx, fz] = [fx / n, fz / n];
+  const lado: V3 = [-fz, 0, fx];
+  const sinal = (mao[0] - olho[0]) * lado[0] + (mao[2] - olho[2]) * lado[2] >= 0 ? 1 : -1;
+  const l = (OMBRO_CABECA.lado / metrosPorUnidade) * sinal;
+  const ombro: V3 = [olho[0] + lado[0] * l, olho[1] - OMBRO_CABECA.abaixo / metrosPorUnidade, olho[2] + lado[2] * l];
+  const d: V3 = [mao[0] - ombro[0], mao[1] - ombro[1], mao[2] - ombro[2]];
+  const m = Math.hypot(d[0], d[1], d[2]) || 1;
+  return { origem: mao, dir: [d[0] / m, d[1] / m, d[2] / m] };
+}
+
 /** O alvo mais próximo atingido pelo raio (interseção raio × esfera), ou null. */
 export function raioAtinge(raio: Raio, alvos: readonly Alvo[], folga = FOLGA_ALVO): { id: string; t: number } | null {
   let melhor: { id: string; t: number } | null = null;

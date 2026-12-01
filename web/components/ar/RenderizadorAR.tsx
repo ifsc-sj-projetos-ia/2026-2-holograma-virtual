@@ -187,6 +187,12 @@ export default function RenderizadorAR({ sessaoRef, palcoRef, ceuRef, controleRe
         inv[1] * o.x + inv[5] * o.y + inv[9] * o.z + inv[13],
         inv[2] * o.x + inv[6] * o.y + inv[10] * o.z + inv[14],
       ];
+      // Direção do olhar (o −z da cabeça), levada para a cena (só a rotação).
+      const m = pose.transform.matrix;
+      const [fx, fy, fz] = [-m[8], -m[9], -m[10]];
+      const f: V3 = [inv[0] * fx + inv[4] * fy + inv[8] * fz, inv[1] * fx + inv[5] * fy + inv[9] * fz, inv[2] * fx + inv[6] * fy + inv[10] * fz];
+      const nf = Math.hypot(...f) || 1;
+      s.cabeca = { frente: [f[0] / nf, f[1] / nf, f[2] / nf], metrosPorUnidade: METROS_POR_UNIDADE };
     }
     controle.seta = e.palco ? direcaoForaDaVista(palco.position, pose.transform.matrix, view.projectionMatrix) : null;
 

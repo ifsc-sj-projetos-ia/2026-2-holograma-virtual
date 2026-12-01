@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { Permanencia, raioAtinge, raioDaMao, raioDoOlhar, type Alvo } from "../apontar";
+import { Permanencia, raioAtinge, raioDaMao, raioDoOlhar, raioDoOmbro, type Alvo } from "../apontar";
 
 const ALVOS: Alvo[] = [
   { id: "perto", pos: [0, 0, -2], raio: 0.3 },
@@ -78,5 +78,25 @@ describe("raioDaMao (laser estilo Quest)", () => {
     const esq = raioDaMao(OLHO, [-0.8, 0.3, 1]);
     expect(dir.dir[0]).toBeLessThan(0);
     expect(esq.dir[0]).toBeGreaterThan(0);
+  });
+});
+
+describe("raioDoOmbro (AR: ombro a partir da cabeça, como no Quest)", () => {
+  // escala do AR: 1 unidade = 0,2 m; olhando para −z
+  const OLHO: [number, number, number] = [0, 1, 2.75];
+  const FRENTE: [number, number, number] = [0, 0, -1];
+
+  it("mão a 40 cm à frente, na altura do peito: o laser vai PARA A FRENTE (não para cima)", () => {
+    const mao: [number, number, number] = [0.6, 1 - 1.25, 2.75 - 2]; // 12 cm à direita, 25 cm abaixo, 40 cm à frente
+    const r = raioDoOmbro(OLHO, FRENTE, mao, 0.2);
+    expect(r.dir[2]).toBeLessThan(-0.9); // quase todo para a frente
+    expect(Math.abs(r.dir[1])).toBeLessThan(0.3);
+  });
+
+  it("olhando para outro lado, o laser segue o olhar", () => {
+    const frente: [number, number, number] = [1, 0, 0];
+    const mao: [number, number, number] = [2, 1 - 1.25, 2.75 + 0.6];
+    const r = raioDoOmbro(OLHO, frente, mao, 0.2);
+    expect(r.dir[0]).toBeGreaterThan(0.9);
   });
 });

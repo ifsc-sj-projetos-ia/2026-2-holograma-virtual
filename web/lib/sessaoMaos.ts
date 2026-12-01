@@ -1,4 +1,4 @@
-import { raioDaMao, type Raio } from "./apontar";
+import { raioDaMao, raioDoOmbro, type Raio } from "./apontar";
 import type { Classificador } from "./classificador";
 import { FiltroGesto } from "./estabilidade";
 import { LIMITES_PADRAO, type Limites } from "./fisica";
@@ -51,6 +51,12 @@ export interface SessaoMaos {
   pegaExibida: Map<string, V3>;
   /** Posição do olho (a câmera da cena), em unidades da cena: origem do raio de apontar. */
   olho: V3;
+  /**
+   * Modo AR: direção do olhar (unidades da cena) e escala (m por unidade). Com isso o laser
+   * sai de um ombro estimado a partir da cabeça real, como no Quest. Sem isso (PC), o ombro
+   * é estimado a partir da mão.
+   */
+  cabeca?: { frente: V3; metrosPorUnidade: number };
   /**
    * Modo AR: converte a mão detectada (pixels + forma real em metros) direto em pontos da
    * cena, pela câmera real do quadro `t`. Quando devolve pontos, substitui o "palco" fixo do
@@ -158,7 +164,9 @@ export function processarDeteccao(s: SessaoMaos, r: ResultadoDeteccao, classific
     const origemLaser: V3 = gesto === "APONTAR"
       ? pontos3d[8]
       : [(pontos3d[4][0] + pontos3d[8][0]) / 2, (pontos3d[4][1] + pontos3d[8][1]) / 2, (pontos3d[4][2] + pontos3d[8][2]) / 2];
-    const raio = raioDaMao(s.olho, origemLaser);
+    const raio = s.cabeca
+      ? raioDoOmbro(s.olho, s.cabeca.frente, origemLaser, s.cabeca.metrosPorUnidade)
+      : raioDaMao(s.olho, origemLaser);
     entradas.push({
       id, gesto, pos: pega,
       angulo: anguloMao(pts, aspecto, cfg.espelhar),

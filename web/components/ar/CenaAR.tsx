@@ -28,7 +28,7 @@ import styles from "./CenaAR.module.css";
 type Suporte = "verificando" | "sim" | "nao";
 
 /** Marca de versão no painel de diagnóstico (confirma que o celular não está com uma versão em cache). */
-const VERSAO = "ar-6";
+const VERSAO = "ar-7";
 
 /**
  * Modo Celular (WebXR + ARCore, 6DoF): os objetos ficam presos a uma mesa no mundo real e
