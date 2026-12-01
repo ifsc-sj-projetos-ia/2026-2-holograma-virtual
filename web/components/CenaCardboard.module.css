@@ -1,0 +1,123 @@
+.raiz {
+  position: fixed;
+  inset: 0;
+  background: #000;
+  color: #e2e8f0;
+  font-family: system-ui, sans-serif;
+  overflow: hidden;
+}
+
+/* Vídeo da câmera ao fundo: um (tela única) ou dois lado a lado (tela dividida). */
+.fundo {
+  position: absolute;
+  inset: 0;
+  display: flex;
+}
+
+.fundo video {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  object-fit: cover;
+}
+
+.fundo[data-estereo="false"] video:nth-child(2) {
+  display: none;
+}
+
+.canvas {
+  position: absolute !important;
+  inset: 0;
+}
+
+.divisoria {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: calc(50% - 1px);
+  width: 2px;
+  background: #000;
+  pointer-events: none;
+}
+
+.inicio,
+.painel {
+  position: absolute;
+  z-index: 3;
+  display: grid;
+  gap: 10px;
+  background: rgb(11 18 32 / 0.9);
+  border: 1px solid #1e3a5f;
+  border-radius: 14px;
+  padding: 16px;
+}
+
+.inicio {
+  inset: 16px;
+  margin: auto;
+  max-width: 560px;
+  height: fit-content;
+  text-align: center;
+  justify-items: center;
+}
+
+.inicio h1 {
+  font-size: 1.4rem;
+}
+
+.painel {
+  top: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(92vw, 520px);
+  font-size: 0.9rem;
+}
+
+.raiz button {
+  font: inherit;
+  cursor: pointer;
+  border: 1px solid #38bdf8;
+  background: #0c4a6e;
+  color: #e0f2fe;
+  border-radius: 10px;
+  padding: 10px 16px;
+}
+
+.raiz button:disabled {
+  opacity: 0.45;
+}
+
+.raiz a {
+  color: #7dd3fc;
+}
+
+.engrenagem {
+  position: absolute;
+  z-index: 3;
+  top: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 1.2rem !important;
+  padding: 4px 12px !important;
+  opacity: 0.7;
+}
+
+.botoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.aviso {
+  color: #fde68a;
+}
+
+.privacidade,
+.nota {
+  font-size: 0.85rem;
+  opacity: 0.8;
+}
+
+.erro {
+  color: #fca5a5;
+}

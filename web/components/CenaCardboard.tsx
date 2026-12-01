@@ -1,0 +1,150 @@
+"use client";
+
+import { Canvas } from "@react-three/fiber";
+import Link from "next/link";
+import { useEffect, useRef, useState } from "react";
+
+import { objetosIniciais } from "@/lib/interacao";
+import { MAPEAMENTO_CARDBOARD } from "@/lib/mapeamento";
+import { novaSessao, type SessaoMaos } from "@/lib/sessaoMaos";
+import type { V3 } from "@/lib/tipos";
+import CabecaEstereo, { type EstadoCabeca } from "./cena/CabecaEstereo";
+import Cenario from "./cena/Cenario";
+import Logica from "./cena/Logica";
+import MaoVisual from "./cena/MaoVisual";
+import Objetos from "./cena/Objetos";
+import { ControleZoom, PainelRastreamento, SeletorCamera } from "./Controles";
+import { useCamera } from "./useCamera";
+import { useRastreador } from "./useRastreador";
+import styles from "./CenaCardboard.module.css";
+
+const OBJETOS = objetosIniciais();
+const POSICAO_CABECA: V3 = [0, 0.6, 4.2];
+
+type EventoOrientacao = typeof DeviceOrientationEvent & { requestPermission?: () => Promise<"granted" | "denied"> };
+
+/**
+ * Modo Cardboard: câmera traseira do celular ao fundo (realidade aumentada por vídeo),
+ * cena em tela dividida e giroscópio. Toque na tela para abrir/fechar as configurações.
+ */
+export default function CenaCardboard() {
+  const sessaoRef = useRef<SessaoMaos>(novaSessao(MAPEAMENTO_CARDBOARD));
+  const cabecaRef = useRef<EstadoCabeca>({ leitura: null, alphaZero: 0 });
+  const { video, setVideo, cameras, cameraId, ligar, trocar, ligada, zoom, aplicarZoom, stream } =
+    useCamera(false, "holograma.cardboard.camera");
+  const r = useRastreador(sessaoRef);
+  const [estereo, setEstereo] = useState(true);
+  const [painel, setPainel] = useState(false);
+  const [giroscopio, setGiroscopio] = useState(false);
+  const [erro, setErro] = useState<string | null>(null);
+
+  useEffect(() => {
+    const aoMudar = (e: DeviceOrientationEvent) => {
+      if (e.alpha === null || e.beta === null || e.gamma === null) return;
+      cabecaRef.current.leitura = { alpha: e.alpha, beta: e.beta, gamma: e.gamma };
+      setGiroscopio(true);
+    };
+    window.addEventListener("deviceorientation", aoMudar);
+    return () => window.removeEventListener("deviceorientation", aoMudar);
+  }, []);
+
+  async function iniciar() {
+    setErro(null);
+    try {
+      // iPhone exige pedir permissão do giroscópio num toque; Android não.
+      const Evento = (typeof DeviceOrientationEvent !== "undefined" ? DeviceOrientationEvent : undefined) as EventoOrientacao | undefined;
+      await Evento?.requestPermission?.().catch(() => "denied");
+      await Promise.all([r.iniciar(), ligar()]);
+      await document.documentElement.requestFullscreen?.().catch(() => undefined);
+      const orientacao = screen.orientation as ScreenOrientation & { lock?: (o: string) => Promise<void> };
+      await orientacao.lock?.("landscape").catch(() => undefined);
+    } catch (e) {
+      setErro(e instanceof Error ? e.message : String(e));
+    }
+  }
+
+  function recentralizar() {
+    const leitura = cabecaRef.current.leitura;
+    if (leitura) cabecaRef.current.alphaZero = leitura.alpha;
+  }
+
+  const iniciado = ligada && !!r.rastreador;
+  const escalaDigital = zoom?.tipo === "digital" ? zoom.valor : 1;
+
+  return (
+    <div className={styles.raiz}>
+      <div className={styles.fundo} data-estereo={estereo}>
+        <video ref={setVideo} muted playsInline style={{ transform: `scale(${escalaDigital})` }} />
+        {/* olho direito: o mesmo stream da câmera */}
+        <video
+          ref={(el) => {
+            if (el && stream && el.srcObject !== stream) {
+              el.srcObject = stream;
+              el.play().catch(() => undefined);
+            }
+          }}
+          muted
+          playsInline
+          style={{ transform: `scale(${escalaDigital})` }}
+        />
+      </div>
+
+      <Canvas
+        className={styles.canvas}
+        gl={{ alpha: true, antialias: true }}
+        camera={{ position: POSICAO_CABECA, fov: 55 }}
+        onCreated={({ gl }) => {
+          gl.setClearColor(0x000000, 0);
+          gl.autoClear = false;
+        }}
+        onClick={() => iniciado && setPainel((v) => !v)}
+      >
+        <Cenario tipo="ar" />
+        <Objetos objetos={OBJETOS} sessaoRef={sessaoRef} />
+        <MaoVisual indice={0} sessaoRef={sessaoRef} espessura={0.7} />
+        <MaoVisual indice={1} sessaoRef={sessaoRef} espessura={0.7} />
+        <CabecaEstereo posicao={POSICAO_CABECA} cabecaRef={cabecaRef} sessaoRef={sessaoRef} estereo={estereo} />
+        {iniciado && video && r.rastreador && <Logica video={video} rastreador={r.rastreador} sessaoRef={sessaoRef} />}
+      </Canvas>
+
+      {estereo && iniciado && <div className={styles.divisoria} aria-hidden />}
+
+      {!iniciado && (
+        <div className={styles.inicio}>
+          <h1>Holograma Virtual · Cardboard</h1>
+          <p>
+            Coloque o celular no Cardboard <b>com a câmera traseira livre</b>. Estenda a mão à frente: ✊/🤏 segura,
+            girar o pulso gira, abrir a mão em movimento arremessa, 🤏 com as duas mãos redimensiona.
+          </p>
+          <p className={styles.aviso}>⚠️ Use sentado ou em área livre: o Cardboard tapa a visão ao redor. Faça pausas se sentir enjoo.</p>
+          <SeletorCamera cameras={cameras} cameraId={cameraId} onChange={(id) => trocar(id).catch((e) => setErro(String(e)))} />
+          <button onClick={iniciar} disabled={!video}>Entrar no Cardboard</button>
+          <p className={styles.privacidade}>🔒 A câmera é processada só no celular; nada é enviado ou salvo.</p>
+          {erro && <p className={styles.erro}>Não foi possível iniciar: {erro}</p>}
+          <Link href="/">← Início</Link>
+        </div>
+      )}
+
+      {iniciado && !painel && <button className={styles.engrenagem} onClick={() => setPainel(true)} aria-label="Configurações">⚙</button>}
+
+      {iniciado && painel && (
+        <div className={styles.painel}>
+          <PainelRastreamento r={r} compacto />
+          <SeletorCamera cameras={cameras} cameraId={cameraId} onChange={(id) => trocar(id).catch((e) => setErro(String(e)))} />
+          <ControleZoom zoom={zoom} onChange={(v) => aplicarZoom(v).catch((e) => setErro(String(e)))} />
+          <div className={styles.botoes}>
+            <button onClick={() => setEstereo((v) => !v)}>{estereo ? "Tela única" : "Tela dividida"}</button>
+            <button onClick={recentralizar} disabled={!giroscopio} title="a direção para onde você olha vira a frente">
+              Recentralizar
+            </button>
+            <button onClick={() => sessaoRef.current.interacao.reiniciar()}>Reiniciar objetos</button>
+            <button onClick={() => setPainel(false)}>Fechar</button>
+          </div>
+          {!giroscopio && <p className={styles.nota}>Sem giroscópio neste aparelho: a visão fica fixa.</p>}
+          {erro && <p className={styles.erro}>{erro}</p>}
+          <Link href="/">← Sair</Link>
+        </div>
+      )}
+    </div>
+  );
+}

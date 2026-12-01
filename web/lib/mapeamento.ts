@@ -38,6 +38,19 @@ export const MAPEAMENTO_PC: ConfigMapeamento = {
   zMax: 1.2,
 };
 
+/**
+ * Cardboard: câmera traseira, em primeira pessoa. Sem espelhar (a imagem já corresponde ao
+ * que você vê). A mão fica mais perto da câmera (20–50 cm), então aparece maior.
+ * Profundidade "espelho": mão perto do rosto = perto de você; braço esticado = mais fundo.
+ */
+export const MAPEAMENTO_CARDBOARD: ConfigMapeamento = {
+  ...MAPEAMENTO_PC,
+  espelhar: false,
+  profundidade: "espelho",
+  tamanhoReferencia: 0.16,
+  ganhoZ: 9,
+};
+
 /** Tamanho da mão: distância pulso → base do dedo médio, como fração da altura da imagem. */
 export function tamanhoMao(p: readonly PontoMao[], aspecto: number): number {
   return Math.hypot((p[MEDIO_MCP].x - p[PULSO].x) * aspecto, p[MEDIO_MCP].y - p[PULSO].y);
