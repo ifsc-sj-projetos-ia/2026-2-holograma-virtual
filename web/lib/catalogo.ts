@@ -165,7 +165,7 @@ export const OFICINA: DefinicaoObjeto[] = [
 export const CENARIOS: Record<IdCenario, Cenario> = {
   espaco: {
     id: "espaco", nome: "Sistema Solar", emoji: "🪐", publico: "criancas", gravidade: 0, voz: true, fundo: "#02030a",
-    descricao: "Planetas flutuando: aponte para descobrir curiosidades.", objetos: SISTEMA_SOLAR, limites: LIMITES_PADRAO,
+    descricao: "Planetas flutuando para pegar, girar e comparar.", objetos: SISTEMA_SOLAR, limites: LIMITES_PADRAO,
   },
   pomar: {
     id: "pomar", nome: "Pomar", emoji: "🍎", publico: "criancas", gravidade: 1, voz: true,
@@ -189,8 +189,11 @@ export const CENARIOS: Record<IdCenario, Cenario> = {
   },
 };
 
+/** Cenários ainda em construção: não aparecem nos menus (ver o plano em docs/05_plano_execucao.md). */
+const EM_CONSTRUCAO: ReadonlySet<IdCenario> = new Set(["oficina"]);
+
 /** Ordem de exibição (crianças, engenharia, livre). */
-export const LISTA_CENARIOS: Cenario[] = Object.values(CENARIOS);
+export const LISTA_CENARIOS: Cenario[] = Object.values(CENARIOS).filter((c) => !EM_CONSTRUCAO.has(c.id));
 
 export const NOMES_PUBLICO: Record<Publico, string> = {
   criancas: "Educação infantil",

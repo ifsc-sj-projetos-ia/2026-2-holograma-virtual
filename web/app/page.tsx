@@ -1,57 +1,113 @@
 import Link from "next/link";
 
+import { LISTA_CENARIOS, NOMES_PUBLICO, type Publico } from "@/lib/catalogo";
 import styles from "./page.module.css";
 
 const MODOS = [
   {
     href: "/cardboard",
-    titulo: "📱 Cardboard",
-    texto: "Realidade aumentada no celular: câmera traseira, tela dividida e giroscópio.",
-    dica: "Android + Chrome · precisa de HTTPS",
+    icone: "🥽",
+    titulo: "Cardboard",
+    texto: "Celular no óculos: câmera traseira, tela dividida e giroscópio.",
+    dica: "Android · Chrome",
   },
   {
     href: "/pc",
-    titulo: "🖥️ PC",
-    texto: "Webcam do computador e uma sala virtual escura. Ótimo para testar e apresentar.",
-    dica: "qualquer navegador moderno",
+    icone: "🖥️",
+    titulo: "PC",
+    texto: "Webcam e sala virtual. Ótimo para testar e apresentar.",
+    dica: "qualquer navegador",
+  },
+  {
+    href: "/ar",
+    icone: "🧭",
+    titulo: "AR 6DoF",
+    texto: "Teste de realidade aumentada que acompanha você andando.",
+    dica: "experimental · ARCore",
   },
   {
     href: "/coleta",
-    titulo: "🧪 Coleta de gestos",
-    texto: "Grave seus gestos (só as coordenadas da mão) para avaliar o modelo com dados reais.",
-    dica: "gera um CSV, nada é enviado",
+    icone: "🧪",
+    titulo: "Coleta",
+    texto: "Grave gestos (só coordenadas) para avaliar o modelo.",
+    dica: "gera um CSV local",
   },
+];
+
+// só os públicos com algum cenário pronto
+const PUBLICOS = (["criancas", "engenharia", "livre"] as Publico[]).filter((p) => LISTA_CENARIOS.some((c) => c.publico === p));
+
+const GESTOS = [
+  ["✊ ou 🤏", "perto de um objeto: segura"],
+  ["girar o pulso", "segurando: gira"],
+  ["abrir a mão", "em movimento: arremessa"],
+  ["🤏 + 🤏", "afastar as mãos: redimensiona"],
+  ["☝️ parado 2 s", "reinicia a cena"],
 ];
 
 export default function Inicio() {
   return (
     <main className={styles.raiz}>
-      <header>
+      <header className={styles.topo}>
         <h1>Holograma Virtual</h1>
-        <p>Segure, gire, arremesse e redimensione objetos 3D com as próprias mãos.</p>
+        <p>Segure, gire e arremesse objetos 3D com as próprias mãos.</p>
       </header>
-      <nav className={styles.cartoes}>
-        {MODOS.map((m) => (
-          <Link key={m.href} href={m.href} className={styles.cartao}>
-            <h2>{m.titulo}</h2>
-            <p>{m.texto}</p>
-            <span>{m.dica}</span>
-          </Link>
-        ))}
-      </nav>
-      <section className={styles.gestos} aria-label="Gestos">
-        <h2>Gestos</h2>
-        <ul>
-          <li><b>✊ punho</b> ou <b>🤏 pinça</b> perto de um objeto: segura</li>
-          <li><b>girar o pulso</b> segurando: gira</li>
-          <li><b>abrir a mão</b> em movimento: arremessa</li>
-          <li><b>🤏 com as duas mãos</b> e afastar/aproximar: redimensiona</li>
-          <li><b>☝️ apontar</b> parado por 2 s: reinicia a cena</li>
-        </ul>
+
+      <section aria-labelledby="t-modos">
+        <h2 id="t-modos" className={styles.secao}>Modos</h2>
+        <nav className={styles.modos}>
+          {MODOS.map((m) => (
+            <Link key={m.href} href={m.href} className={styles.modo}>
+              <span className={styles.icone} aria-hidden>{m.icone}</span>
+              <span className={styles.textoModo}>
+                <b>{m.titulo}</b>
+                <span>{m.texto}</span>
+                <small>{m.dica}</small>
+              </span>
+            </Link>
+          ))}
+        </nav>
       </section>
+
+      <section aria-labelledby="t-cenarios">
+        <h2 id="t-cenarios" className={styles.secao}>Cenários</h2>
+        {PUBLICOS.map((p) => (
+          <div key={p} className={styles.grupo}>
+            <h3>{NOMES_PUBLICO[p]}</h3>
+            <ul className={styles.cenarios}>
+              {LISTA_CENARIOS.filter((c) => c.publico === p).map((c) => (
+                <li key={c.id} className={styles.cenario}>
+                  <span className={styles.icone} aria-hidden>{c.emoji}</span>
+                  <span className={styles.textoModo}>
+                    <b>{c.nome}</b>
+                    <span>{c.descricao}</span>
+                  </span>
+                  <span className={styles.abrir}>
+                    <Link href={`/cardboard?cenario=${c.id}`} aria-label={`${c.nome} no Cardboard`}>🥽</Link>
+                    <Link href={`/pc?cenario=${c.id}`} aria-label={`${c.nome} no PC`}>🖥️</Link>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
+      </section>
+
+      <details className={styles.gestos}>
+        <summary>Gestos</summary>
+        <dl>
+          {GESTOS.map(([g, efeito]) => (
+            <div key={g}>
+              <dt>{g}</dt>
+              <dd>{efeito}</dd>
+            </div>
+          ))}
+        </dl>
+      </details>
+
       <footer className={styles.rodape}>
-        Projeto da disciplina ICD · ADS · IFSC São José · 2026-2. As imagens da câmera são processadas no próprio
-        aparelho e nunca são enviadas.
+        Projeto da disciplina ICD · ADS · IFSC São José · 2026-2. A câmera é processada no próprio aparelho e nada é
+        enviado.
       </footer>
     </main>
   );

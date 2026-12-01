@@ -29,7 +29,7 @@ const IPD = 0.064;
 export default function TesteAR() {
   const overlay = useRef<HTMLDivElement>(null);
   const desenho = useRef<HTMLCanvasElement>(null);
-  const controle = useRef({ estereo: false, sair: () => {} });
+  const controle = useRef({ estereo: false, reposicionar: false, sair: () => {} });
   const [suporte, setSuporte] = useState<Linha[]>([]);
   const [aoVivo, setAoVivo] = useState<Linha[]>([]);
   const [emSessao, setEmSessao] = useState(false);
@@ -77,6 +77,15 @@ export default function TesteAR() {
     renderer.xr.setReferenceSpaceType(temChao ? "local-floor" : "local");
     await renderer.xr.setSession(sessao);
 
+    // Taxa de quadros: pede a maior que o aparelho oferecer (60 fps, se houver).
+    const comTaxa = sessao as XRSession & {
+      supportedFrameRates?: Float32Array; frameRate?: number; updateTargetFrameRate?: (t: number) => Promise<void>;
+    };
+    const taxas = comTaxa.supportedFrameRates ? [...comTaxa.supportedFrameRates] : [];
+    if (taxas.length && comTaxa.updateTargetFrameRate) {
+      await comTaxa.updateTargetFrameRate(Math.max(...taxas)).catch(() => undefined);
+    }
+
     // Cena de teste: 3 cubos 1 m à frente (criados na primeira pose) e um anel no chão.
     const cena = new THREE.Scene();
     cena.add(new THREE.HemisphereLight(0xffffff, 0x334155, 2.5));
@@ -100,6 +109,8 @@ export default function TesteAR() {
     const pixels = new Uint8Array(LARGURA_LEITURA * ALTURA_LEITURA * 4);
     const imagem = new ImageData(LARGURA_LEITURA, ALTURA_LEITURA);
     const olho = new THREE.PerspectiveCamera();
+    // Câmera comum para o modo mono: o three a substitui pela câmera do XR a cada quadro.
+    const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.01, 50);
 
     let detector: HandLandmarker | null = null;
     criarRastreador(2, "GPU").then((r) => (detector = r.detector)).catch(() => undefined);
@@ -125,7 +136,8 @@ export default function TesteAR() {
       quadro++;
       m.quadros++;
 
-      if (!cubos.visible) {
+      if (!cubos.visible || controle.current.reposicionar) {
+        controle.current.reposicionar = false;
         // 1 m à frente do olhar inicial, 35 cm abaixo dos olhos: presos ao MUNDO daí em diante.
         const p = pose.transform.position;
         const q = pose.transform.orientation;
@@ -174,7 +186,7 @@ export default function TesteAR() {
       }
 
       if (!controle.current.estereo || !alvoXR) {
-        renderer.render(cena, renderer.xr.getCamera()); // mono: o sistema desenha a câmera atrás
+        renderer.render(cena, camera); // mono: o sistema desenha a imagem da câmera atrás
       } else {
         desenharEstereo(renderer, alvoXR, view, pose, cena, cenaFundo, camFundo, olho, !!tex);
       }
@@ -186,9 +198,10 @@ export default function TesteAR() {
       const s = (performance.now() - m.inicio) / 1000;
       setAoVivo([
         ["recursos", recursos.join(", ") || "—"],
-        ["FPS", (m.quadros / s).toFixed(0)],
+        ["FPS", `${(m.quadros / s).toFixed(0)} (taxas oferecidas: ${taxas.length ? taxas.join(", ") : "não informadas"}; pedida: ${comTaxa.frameRate ?? "—"})`],
         ["altura dos olhos", `${m.alturaOlho.toFixed(2)} m (${temChao ? "do chão" : "relativa ao início"})`],
         ["imagem da câmera", m.tex ? m.cameraTam : "indisponível"],
+        ["cubos", cubos.visible ? `em ${cubos.position.toArray().map((v) => v.toFixed(2)).join(", ")}` : "ainda não"],
         ["leitura da imagem", `${m.msLeitura.toFixed(1)} ms`],
         ["detecção MediaPipe", detector ? `${m.msDeteccao.toFixed(1)} ms · mãos: ${m.maos}` : "carregando…"],
       ]);
@@ -214,6 +227,7 @@ export default function TesteAR() {
             <Tabela linhas={aoVivo} />
             <div className={styles.botoes}>
               <button onClick={alternarEstereo}>{estereo ? "Tela única" : "Tela dividida"}</button>
+              <button onClick={() => (controle.current.reposicionar = true)}>Cubos à frente</button>
               <button onClick={() => controle.current.sair()}>Sair</button>
             </div>
           </div>

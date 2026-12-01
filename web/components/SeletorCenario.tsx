@@ -3,7 +3,8 @@
 import { LISTA_CENARIOS, NOMES_PUBLICO, type IdCenario, type Publico } from "@/lib/catalogo";
 import styles from "./Controles.module.css";
 
-const PUBLICOS: Publico[] = ["criancas", "engenharia", "livre"];
+// só os públicos com algum cenário pronto
+const PUBLICOS = (["criancas", "engenharia", "livre"] as Publico[]).filter((p) => LISTA_CENARIOS.some((c) => c.publico === p));
 
 /** Lista de cenários agrupada por público (educação infantil, engenharia, livre). */
 export default function SeletorCenario({ valor, onChange }: { valor: IdCenario; onChange: (id: IdCenario) => void }) {

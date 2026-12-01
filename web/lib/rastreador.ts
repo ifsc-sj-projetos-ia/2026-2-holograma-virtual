@@ -40,8 +40,8 @@ export async function abrirCamera(video: HTMLVideoElement, frontal: boolean, dev
   const stream = await navigator.mediaDevices.getUserMedia({
     audio: false,
     video: deviceId
-      ? { deviceId: { exact: deviceId }, width: { ideal: 640 }, height: { ideal: 480 } }
-      : { facingMode: frontal ? "user" : "environment", width: { ideal: 640 }, height: { ideal: 480 } },
+      ? { deviceId: { exact: deviceId }, width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 60 } }
+      : { facingMode: frontal ? "user" : "environment", width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 60 } },
   });
   video.srcObject = stream;
   video.muted = true;
