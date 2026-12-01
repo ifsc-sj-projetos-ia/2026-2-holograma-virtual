@@ -14,6 +14,7 @@ import Logica from "./cena/Logica";
 import MaoVisual from "./cena/MaoVisual";
 import Objetos from "./cena/Objetos";
 import Piscina from "./cena/Piscina";
+import { emTelaCheia, entrarModoImersivo, manterTelaLigada } from "@/lib/imersivo";
 import { ControleZoom, PainelRastreamento, SeletorCamera } from "./Controles";
 import { useCamera } from "./useCamera";
 import { useRastreador } from "./useRastreador";
@@ -38,6 +39,14 @@ export default function CenaCardboard() {
   const [giroscopio, setGiroscopio] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
   const [cenario, setCenario] = useState<IdCenario>("objetos");
+  const liberarTela = useRef<(() => void) | null>(null);
+  const [telaCheia, setTelaCheia] = useState(false);
+
+  useEffect(() => {
+    const aoMudar = () => setTelaCheia(emTelaCheia());
+    document.addEventListener("fullscreenchange", aoMudar);
+    return () => document.removeEventListener("fullscreenchange", aoMudar);
+  }, []);
 
   function trocarCenario() {
     const novo: IdCenario = cenario === "objetos" ? "piscina" : "objetos";
@@ -57,18 +66,20 @@ export default function CenaCardboard() {
 
   async function iniciar() {
     setErro(null);
+    // Tudo que exige o toque do usuário vem ANTES do primeiro await (ver lib/imersivo.ts).
+    const imersivo = entrarModoImersivo();
+    // iPhone exige pedir permissão do giroscópio num toque; Android não.
+    const Evento = (typeof DeviceOrientationEvent !== "undefined" ? DeviceOrientationEvent : undefined) as EventoOrientacao | undefined;
+    const permissao = Evento?.requestPermission?.().catch(() => "denied");
     try {
-      // iPhone exige pedir permissão do giroscópio num toque; Android não.
-      const Evento = (typeof DeviceOrientationEvent !== "undefined" ? DeviceOrientationEvent : undefined) as EventoOrientacao | undefined;
-      await Evento?.requestPermission?.().catch(() => "denied");
-      await Promise.all([r.iniciar(), ligar()]);
-      await document.documentElement.requestFullscreen?.().catch(() => undefined);
-      const orientacao = screen.orientation as ScreenOrientation & { lock?: (o: string) => Promise<void> };
-      await orientacao.lock?.("landscape").catch(() => undefined);
+      await Promise.all([imersivo, permissao, r.iniciar(), ligar()]);
+      liberarTela.current = await manterTelaLigada();
     } catch (e) {
       setErro(e instanceof Error ? e.message : String(e));
     }
   }
+
+  useEffect(() => () => liberarTela.current?.(), []);
 
   function recentralizar() {
     const leitura = cabecaRef.current.leitura;
@@ -117,6 +128,15 @@ export default function CenaCardboard() {
 
       {estereo && iniciado && <div className={styles.divisoria} aria-hidden />}
 
+      {/* Só aparece em retrato (CSS): o Cardboard precisa do celular deitado. */}
+      {iniciado && (
+        <div className={styles.gire} role="status">
+          <span aria-hidden>📱↻</span>
+          <p>Gire o celular para a horizontal</p>
+          {!telaCheia && <button onClick={() => void entrarModoImersivo()}>Tela cheia</button>}
+        </div>
+      )}
+
       {!iniciado && (
         <div className={styles.inicio}>
           <h1>Holograma Virtual · Cardboard</h1>
@@ -141,6 +161,7 @@ export default function CenaCardboard() {
           <SeletorCamera cameras={cameras} cameraId={cameraId} onChange={(id) => trocar(id).catch((e) => setErro(String(e)))} />
           <ControleZoom zoom={zoom} onChange={(v) => aplicarZoom(v).catch((e) => setErro(String(e)))} />
           <div className={styles.botoes}>
+            {!telaCheia && <button onClick={() => void entrarModoImersivo()}>Tela cheia</button>}
             <button onClick={() => setEstereo((v) => !v)}>{estereo ? "Tela única" : "Tela dividida"}</button>
             <button onClick={recentralizar} disabled={!giroscopio} title="a direção para onde você olha vira a frente">
               Recentralizar

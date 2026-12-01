@@ -26,6 +26,7 @@ export default function CenaPC() {
   const [mostrarCamera, setMostrarCamera] = useState(false);
   const [modoZ, setModoZ] = useState<ModoProfundidade>(MAPEAMENTO_PC.profundidade);
   const [cenario, setCenario] = useState<IdCenario>("objetos");
+  const [painelAberto, setPainelAberto] = useState(true);
 
   function trocarCenario() {
     const novo: IdCenario = cenario === "objetos" ? "piscina" : "objetos";
@@ -85,8 +86,13 @@ export default function CenaPC() {
         </div>
       )}
 
-      {iniciado && (
+      {iniciado && !painelAberto && (
+        <button className={styles.abrirPainel} onClick={() => setPainelAberto(true)} aria-label="Abrir painel">⚙</button>
+      )}
+
+      {iniciado && painelAberto && (
         <div className={styles.hud}>
+          <button className={styles.fecharPainel} onClick={() => setPainelAberto(false)} aria-label="Recolher painel">✕</button>
           <PainelRastreamento r={r} />
           <SeletorCamera rotulo="Webcam" cameras={cameras} cameraId={cameraId} onChange={trocarCamera} />
           {erro && <div className={styles.erro}>{erro}</div>}

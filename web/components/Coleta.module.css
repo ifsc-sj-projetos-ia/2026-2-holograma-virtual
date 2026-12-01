@@ -1,5 +1,6 @@
 .raiz {
   min-height: 100vh;
+  min-height: 100dvh;
   background: #0b1120;
   color: #e2e8f0;
   font-family: system-ui, sans-serif;

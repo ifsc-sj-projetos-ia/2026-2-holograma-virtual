@@ -1,5 +1,6 @@
 .raiz {
   min-height: 100vh;
+  min-height: 100dvh;
   background: radial-gradient(circle at 50% 0%, #12305a 0%, #0b1120 60%);
   color: #e2e8f0;
   font-family: system-ui, sans-serif;

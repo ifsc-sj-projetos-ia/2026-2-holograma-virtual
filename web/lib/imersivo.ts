@@ -1,0 +1,39 @@
+/**
+ * Modo imersivo do Cardboard: tela cheia, paisagem travada e tela sempre ligada.
+ *
+ * IMPORTANTE: `entrarModoImersivo` precisa ser chamada de forma SÍNCRONA dentro do toque
+ * do usuário (antes de qualquer `await`). O navegador só aceita tela cheia enquanto o
+ * toque é "recente"; abrir a câmera e carregar o modelo antes consome esse tempo e a
+ * tela cheia é recusada — e sem tela cheia o Android não trava a orientação.
+ */
+
+type OrientacaoTravavel = ScreenOrientation & { lock?: (o: "landscape") => Promise<void> };
+type DocumentoComWebkit = Document & { webkitFullscreenElement?: Element | null };
+type ElementoComWebkit = HTMLElement & { webkitRequestFullscreen?: () => void };
+
+export function emTelaCheia(): boolean {
+  const d = document as DocumentoComWebkit;
+  return !!(d.fullscreenElement ?? d.webkitFullscreenElement);
+}
+
+/** Entra em tela cheia e trava em paisagem. Devolve uma promessa que nunca rejeita. */
+export function entrarModoImersivo(): Promise<boolean> {
+  const el = document.documentElement as ElementoComWebkit;
+  const pedido = el.requestFullscreen
+    ? el.requestFullscreen({ navigationUI: "hide" })
+    : Promise.resolve(el.webkitRequestFullscreen?.()); // Safari antigo
+  return pedido
+    .then(() => (screen.orientation as OrientacaoTravavel | undefined)?.lock?.("landscape"))
+    .then(() => true)
+    .catch(() => false); // iPhone não trava a orientação: o aviso "gire o celular" cobre o caso
+}
+
+/** Mantém a tela acesa (Wake Lock). Devolve uma função que libera. */
+export async function manterTelaLigada(): Promise<() => void> {
+  try {
+    const trava = await navigator.wakeLock?.request("screen");
+    return () => void trava?.release().catch(() => undefined);
+  } catch {
+    return () => undefined;
+  }
+}

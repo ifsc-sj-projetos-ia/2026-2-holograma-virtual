@@ -1,6 +1,7 @@
 .raiz {
   position: fixed;
   inset: 0;
+  height: 100dvh;
   background: #0b1220;
   color: #e2e8f0;
   font-family: system-ui, sans-serif;
@@ -98,10 +99,75 @@
 
 .botoes {
   margin-top: 4px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
 }
 
-.botoes button:first-child {
+.botoes button {
   margin-left: 0;
+}
+
+.fecharPainel,
+.abrirPainel {
+  position: absolute;
+  z-index: 4;
+  font: inherit;
+  cursor: pointer;
+  border: 1px solid #7dd3fc;
+  background: #0c4a6e;
+  color: #e0f2fe;
+  border-radius: 8px;
+  line-height: 1;
+}
+
+.fecharPainel {
+  top: 8px;
+  right: 8px;
+  padding: 4px 8px !important;
+  margin: 0 !important;
+}
+
+.abrirPainel {
+  top: 12px;
+  left: 12px;
+  padding: 8px 12px;
+  font-size: 1.1rem;
+}
+
+.hud {
+  padding-right: 44px;
+}
+
+@media (max-width: 640px), (max-height: 480px) {
+  .hud {
+    top: 6px;
+    left: 6px;
+    right: 6px;
+    max-height: calc(100dvh - 12px);
+    overflow-y: auto;
+    font-size: 0.8rem;
+  }
+
+  .preview {
+    width: 120px;
+    right: 8px;
+    bottom: 8px;
+  }
+
+  .inicio {
+    padding: 16px;
+    gap: 8px;
+    overflow-y: auto;
+  }
+
+  .inicio h1 {
+    font-size: 1.3rem;
+  }
+
+  .inicio p {
+    font-size: 0.9rem;
+  }
 }
 
 .seletor select {

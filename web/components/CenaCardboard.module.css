@@ -1,6 +1,7 @@
 .raiz {
   position: fixed;
   inset: 0;
+  height: 100dvh;
   background: #000;
   color: #e2e8f0;
   font-family: system-ui, sans-serif;
@@ -120,4 +121,58 @@
 
 .erro {
   color: #fca5a5;
+}
+
+/* Aviso de retrato: o Cardboard só funciona com o celular deitado. */
+.gire {
+  display: none;
+}
+
+@media (orientation: portrait) {
+  .gire {
+    position: absolute;
+    inset: 0;
+    z-index: 5;
+    display: grid;
+    place-content: center;
+    justify-items: center;
+    gap: 16px;
+    padding: 24px;
+    text-align: center;
+    background: rgb(11 18 32 / 0.94);
+    font-size: 1.2rem;
+  }
+
+  .gire span {
+    font-size: 3rem;
+  }
+}
+
+@media (max-width: 640px), (max-height: 480px) {
+  .inicio {
+    inset: 8px;
+    padding: 12px;
+    gap: 8px;
+    max-height: calc(100dvh - 16px);
+    overflow-y: auto;
+  }
+
+  .inicio h1 {
+    font-size: 1.15rem;
+  }
+
+  .inicio p {
+    font-size: 0.9rem;
+  }
+
+  .painel {
+    top: 6px;
+    max-height: calc(100dvh - 12px);
+    overflow-y: auto;
+    font-size: 0.85rem;
+  }
+
+  .raiz button {
+    padding: 8px 12px;
+  }
 }
