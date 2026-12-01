@@ -3,23 +3,47 @@
 [![Abrir no Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/ifsc-sj-projetos-ia/2026-2-holograma-virtual/blob/main/notebooks/holograma_colab.ipynb)
 ![Licença MIT](https://img.shields.io/badge/c%C3%B3digo-MIT-green)
 ![Dados CC BY-SA](https://img.shields.io/badge/dados-CC%20BY--SA%204.0-blue)
+![Testes](https://img.shields.io/badge/testes-122%20web%20%C2%B7%2017%20python-brightgreen)
 
-Segure, gire, arremesse e redimensione objetos 3D **com as próprias mãos**: no **celular**, em realidade aumentada ou virtual (com ou sem Cardboard), ou na **webcam** do computador. Um classificador treinado reconhece o gesto da mão a partir dos 21 pontos detectados pelo MediaPipe, tudo rodando no navegador.
+Segure, gire, arremesse e redimensione objetos 3D **com as próprias mãos**: no **celular**, em realidade aumentada ou virtual (com ou sem Cardboard), ou na **webcam** do computador. Um classificador treinado reconhece o gesto da mão a partir dos 21 pontos detectados pelo MediaPipe — tudo no navegador, sem enviar imagens a servidores.
 
-**Demo:** <https://holograma-virtual.nicolasarthur.dev> · **Slides:** <https://claude.ai/artifact/KU682vUwe8CTiY7ScqgHgj> (exportáveis em PDF/.pptx) · **Roteiro:** [docs/06_apresentacao.md](docs/06_apresentacao.md)
+<p align="center">
+  <img src="docs/img/demo_laser_info.gif" alt="Modo Celular em VR: o laser da mão mira o troféu, um anel de progresso aparece e abre o cartão com o nome e a dica; depois a mão pega o caminhão" width="720">
+  <br>
+  <sub>O laser da mão mira um objeto; parado sobre ele, abre o cartão de informação. Pinçar pega o objeto, mesmo de longe.</sub>
+</p>
 
-> Projeto da disciplina **ICD — Introdução à Ciência de Dados**, ADS, IFSC Campus São José, 2026-2.
+<p align="center">
+  <b><a href="https://holograma-virtual.nicolasarthur.dev">Abrir a demo</a></b> ·
+  <a href="https://claude.ai/artifact/KU682vUwe8CTiY7ScqgHgj">Slides</a> ·
+  <a href="docs/06_apresentacao.md">Roteiro da apresentação</a> ·
+  <a href="https://colab.research.google.com/github/ifsc-sj-projetos-ia/2026-2-holograma-virtual/blob/main/notebooks/holograma_colab.ipynb">Notebook no Colab</a>
+</p>
 
-![Modo PC: mão holográfica pegando a moeda](docs/img/modo_pc.jpg)
+> Projeto da disciplina **ICD — Introdução à Ciência de Dados**, ADS, IFSC Campus São José, 2026-2 · Nicolas Arthur · Prof. Ramon Mayor Martins.
+
+### Resultados em um olhar
+
+| Onde | Só HaGRID | Com a coleta própria (app) | Ganho principal |
+|---|---|---|---|
+| HaGRID — 2.081 pessoas que o modelo não viu (E1) | **0,988** F1 (regras: 0,763) | — | aprender o gesto bate regras feitas à mão |
+| Webcam do PC (E2 → E4) | 0,76 | **0,91** | pinça: 54% → 90% |
+| Celular, câmera traseira em 1ª pessoa (E2 → E4) | 0,72 | **0,95** | punho: 0,78 → 0,96 |
+
+<sub>F1-macro. A coleta própria é de 1 pessoa (personalização, não generalização); detalhes e ressalvas em [Modelo e resultados](#modelo-e-resultados).</sub>
+
+### Modos e cenários
 
 | Modo | Rota | O que é |
 |---|---|---|
-| Celular | `/ar` | WebXR + ARCore (6DoF): os objetos ficam presos a uma mesa no mundo real e dá para caminhar até eles. Fundo **AR** (câmera) ou **VR** (ambiente virtual); com ou sem **Cardboard** (tela dividida). A mão 3D é projetada pela câmera real, em metros |
-| Computador | `/pc` | Webcam e uma sala virtual escura |
-| Coleta | `/coleta` | Grava gestos rotulados (só coordenadas), no computador ou no celular, e exporta CSV para treinar e avaliar o modelo |
+| **Celular** | `/ar` | WebXR + ARCore (6DoF): os objetos ficam presos a uma mesa no mundo real e dá para caminhar até eles. Fundo **AR** (câmera) ou **VR** (ambiente virtual); com ou sem **Cardboard** (tela dividida). A mão 3D é projetada pela câmera real, em metros |
+| **Computador** | `/pc` | Webcam e uma sala virtual escura |
+| **Coleta** | `/coleta` | Grava gestos rotulados (só coordenadas), no computador ou no celular, e exporta CSV para treinar e avaliar o modelo |
 | Modo simples | `/cardboard` | Celulares sem ARCore: só giroscópio (3DoF) |
 
 **Cenários:** Sistema Solar, Pomar e Fazenda (educação infantil, com informações faladas), Oficina (engenharia: um redutor de engrenagens com vista explodida), Objetos 3D e Piscina de bolinhas.
+
+**Sumário:** [Problema](#problema-e-motivação) · [Como funciona](#como-funciona) · [Dados](#dados) · [Modelo e resultados](#modelo-e-resultados) · [Como executar](#instruções-de-execução) · [Estrutura](#estrutura) · [Relatório](#documentação-relatório-curto) · [Licenças](#licenças-e-créditos)
 
 ## Problema e motivação
 
@@ -44,12 +68,14 @@ A **pinça** é medida pela geometria (distância polegar–indicador ÷ tamanho
 ## Como funciona
 
 ```
-câmera → MediaPipe Hand Landmarker (navegador) → 21 pontos (x, y)
-       → normalização (pulso na origem, escala da mão) → MLP treinado (pesos em JSON, ~50 KB)
-       → filtro de estabilidade → máquina de estados (segurar/girar/arremessar/escalar) → física → three.js
+câmera ─→ MediaPipe Hand Landmarker (navegador, Web Worker) ─→ 21 pontos da mão
+   ├─→ normalização (pulso na origem, escala da mão) ─→ MLP treinado (JSON, ~50 KB) ─→ punho · aberta · apontar · outro
+   ├─→ pinça geométrica (polegar–indicador ÷ tamanho da mão, histerese, calibrável)
+   └─→ mão no mundo: no Celular, projetada pela câmera do ARCore em metros (6DoF); no PC, palco virtual
+         ─→ laser da mão (mira, pegar de longe, cartões de informação) ─→ interação + física ─→ three.js
 ```
 
-O MediaPipe faz a parte de visão (onde estão os dedos). O **nosso modelo** decide o gesto. A mesma normalização existe em Python (treino) e TypeScript (app), e um **teste de paridade** garante que os dois dão as mesmas probabilidades.
+O MediaPipe faz a parte de visão (onde estão os dedos). O **nosso modelo** decide o gesto. A mesma normalização existe em Python (treino) e TypeScript (app), e um **teste de paridade** garante que os dois dão as mesmas probabilidades. A lógica de interação (pinça, laser, mira, vista explodida, mão em metros) é TypeScript puro, com testes; os detalhes estão em [docs/04_arquitetura_stack.md](docs/04_arquitetura_stack.md).
 
 ## Dados
 
