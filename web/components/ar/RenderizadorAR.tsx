@@ -102,6 +102,9 @@ export default function RenderizadorAR({ sessaoRef, palcoRef, ceuRef, controleRe
     chaoY: null as number | null,
     /** Sessão XR do estado acima: ao entrar de novo, tudo recomeça (âncora e mesa são da sessão). */
     sessao: null as XRSession | null,
+    alvoPos: new THREE.Vector3(),
+    alvoRot: new THREE.Quaternion(),
+    palcoPosto: false,
   });
 
   const quadro = (state: RootState, delta: number, frame?: XRFrame) => {
@@ -118,7 +121,7 @@ export default function RenderizadorAR({ sessaoRef, palcoRef, ceuRef, controleRe
     // anterior — consultar a âncora antiga lança erro a cada quadro no Chrome do Android.
     const sessaoAtual = gl.xr.getSession();
     if (e.sessao !== sessaoAtual) {
-      Object.assign(e, { palco: null, ancora: null, criandoAncora: false, estaveis: 0, quadros: 0, chaoY: null, sessao: sessaoAtual });
+      Object.assign(e, { palco: null, ancora: null, criandoAncora: false, estaveis: 0, quadros: 0, chaoY: null, sessao: sessaoAtual, palcoPosto: false });
       e.vistas.clear();
       Object.assign(controle.debug, { quadros: 0, desenhos: 0, leituras: 0, erro: "" });
     }
@@ -151,6 +154,7 @@ export default function RenderizadorAR({ sessaoRef, palcoRef, ceuRef, controleRe
       const m = pose.transform.matrix;
       const p = pose.transform.position;
       e.palco = posicionarPalco([p.x, p.y, p.z], [-m[8], -m[9], -m[10]], 0);
+      e.palcoPosto = false; // reposicionar vai direto, sem deslizar
       e.ancora?.delete();
       e.ancora = null;
       const criar = (frame as QuadroComAncora).createAnchor;
@@ -165,17 +169,30 @@ export default function RenderizadorAR({ sessaoRef, palcoRef, ceuRef, controleRe
       }
     }
     const daAncora = e.ancora && frame.getPose(e.ancora.anchorSpace, ref);
-    if (!e.palco) {
-      // ainda procurando: nada a posicionar
-    } else if (daAncora) {
-      const { position: p, orientation: o } = daAncora.transform;
-      palco.position.set(p.x, p.y, p.z);
-      palco.quaternion.set(o.x, o.y, o.z, o.w);
-    } else {
-      palco.position.set(...e.palco.pos);
-      palco.rotation.set(0, e.palco.yaw, 0);
+    if (e.palco) {
+      // Alvo: a âncora (que o ARCore corrige quando refina o mapa) ou a posição inicial.
+      const alvoPos = e.alvoPos;
+      const alvoRot = e.alvoRot;
+      if (daAncora) {
+        const { position: p, orientation: o } = daAncora.transform;
+        alvoPos.set(p.x, p.y + controle.ajusteAltura, p.z);
+        alvoRot.set(o.x, o.y, o.z, o.w);
+      } else {
+        alvoPos.set(e.palco.pos[0], e.palco.pos[1] + controle.ajusteAltura, e.palco.pos[2]);
+        alvoRot.setFromEuler(new THREE.Euler(0, e.palco.yaw, 0));
+      }
+      // Desliza até o alvo em vez de pular (correções do ARCore viram um ajuste suave). Saltos
+      // grandes (mesa reposicionada) e o primeiro quadro vão direto.
+      if (!e.palcoPosto || palco.position.distanceTo(alvoPos) > 0.5) {
+        palco.position.copy(alvoPos);
+        palco.quaternion.copy(alvoRot);
+        e.palcoPosto = true;
+      } else {
+        const k = 1 - Math.exp(-delta / 0.35); // ~0,35 s de constante de tempo
+        palco.position.lerp(alvoPos, k);
+        palco.quaternion.slerp(alvoRot, k);
+      }
     }
-    palco.position.y += controle.ajusteAltura;
     palco.scale.setScalar(METROS_POR_UNIDADE);
     palco.updateMatrixWorld(true);
     // Olho em unidades da cena (origem do raio de apontar e do laser das mãos).

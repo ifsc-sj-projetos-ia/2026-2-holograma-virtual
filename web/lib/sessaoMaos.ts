@@ -1,4 +1,4 @@
-import { raioDaMao, raioDoOmbro, type Raio } from "./apontar";
+import { raioDaMao, raioDoOmbro, suavizarRaio, type Raio } from "./apontar";
 import type { Classificador } from "./classificador";
 import { FiltroGesto } from "./estabilidade";
 import { LIMITES_PADRAO, type Limites } from "./fisica";
@@ -57,6 +57,8 @@ export interface SessaoMaos {
    * é estimado a partir da mão.
    */
   cabeca?: { frente: V3; metrosPorUnidade: number };
+  /** Laser suavizado de cada mão (tira o tremor da detecção). */
+  raios: Map<string, Raio>;
   /**
    * Modo AR: converte a mão detectada (pixels + forma real em metros) direto em pontos da
    * cena, pela câmera real do quadro `t`. Quando devolve pontos, substitui o "palco" fixo do
@@ -92,6 +94,7 @@ export function novaSessao(cfg: ConfigMapeamento, cena: CenaInicial = { objetos:
     paraMundo: (v) => v,
     pegaExibida: new Map(),
     olho: [...olho] as V3,
+    raios: new Map(),
     ultimoVideo: -1,
     quadros: [],
   };
@@ -159,14 +162,15 @@ export function processarDeteccao(s: SessaoMaos, r: ResultadoDeteccao, classific
     const giro = projetados
       ? Math.atan2(-(pontos3d[17][2] - pontos3d[5][2]), pontos3d[17][0] - pontos3d[5][0])
       : giroMao(pts, aspecto, cfg.espelhar);
-    // Laser da mão: sai do meio da pinça (ou da ponta do indicador, ao apontar), na direção
-    // ombro → mão, como o raio das mãos do Meta Quest (lib/apontar.ts).
-    const origemLaser: V3 = gesto === "APONTAR"
-      ? pontos3d[8]
-      : [(pontos3d[4][0] + pontos3d[8][0]) / 2, (pontos3d[4][1] + pontos3d[8][1]) / 2, (pontos3d[4][2] + pontos3d[8][2]) / 2];
-    const raio = s.cabeca
+    // Laser da mão: sai da região entre o polegar e o indicador (estável com a mão aberta ou
+    // em pinça) — ou da ponta do indicador, ao apontar — na direção ombro → mão, como o raio
+    // das mãos do Meta Quest (lib/apontar.ts). Suavizado para não tremer.
+    const origemLaser: V3 = gesto === "APONTAR" ? pontos3d[8] : media([3, 4, 5, 8]);
+    const raioBruto = s.cabeca
       ? raioDoOmbro(s.olho, s.cabeca.frente, origemLaser, s.cabeca.metrosPorUnidade)
       : raioDaMao(s.olho, origemLaser);
+    const raio = suavizarRaio(s.raios.get(id), raioBruto);
+    s.raios.set(id, raio);
     entradas.push({
       id, gesto, pos: pega,
       angulo: anguloMao(pts, aspecto, cfg.espelhar),
@@ -194,6 +198,7 @@ export function processarDeteccao(s: SessaoMaos, r: ResultadoDeteccao, classific
   });
   for (const id of [...s.filtros.keys()]) if (!usados.has(id)) s.filtros.delete(id);
   for (const id of [...s.suavizadores.keys()]) if (!usados.has(id)) s.suavizadores.delete(id);
+  for (const id of [...s.raios.keys()]) if (!usados.has(id)) s.raios.delete(id);
 
   s.interacao.atualizar(t, 0, entradas, false);
   for (const m of visiveis) {

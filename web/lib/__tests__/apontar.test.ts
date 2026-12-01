@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { Permanencia, raioAtinge, raioDaMao, raioDoOlhar, raioDoOmbro, type Alvo } from "../apontar";
+import { Permanencia, raioAtinge, raioDaMao, raioDoOlhar, raioDoOmbro, suavizarRaio, type Alvo } from "../apontar";
 
 const ALVOS: Alvo[] = [
   { id: "perto", pos: [0, 0, -2], raio: 0.3 },
@@ -81,22 +81,36 @@ describe("raioDaMao (laser estilo Quest)", () => {
   });
 });
 
-describe("raioDoOmbro (AR: ombro a partir da cabeça, como no Quest)", () => {
+describe("raioDoOmbro (AR: ombro a partir da cabeça)", () => {
   // escala do AR: 1 unidade = 0,2 m; olhando para −z
   const OLHO: [number, number, number] = [0, 1, 2.75];
   const FRENTE: [number, number, number] = [0, 0, -1];
 
-  it("mão a 40 cm à frente, na altura do peito: o laser vai PARA A FRENTE (não para cima)", () => {
-    const mao: [number, number, number] = [0.6, 1 - 1.25, 2.75 - 2]; // 12 cm à direita, 25 cm abaixo, 40 cm à frente
+  it("mão levantada à frente do rosto (onde a câmera a vê): o laser vai para a frente, sem subir", () => {
+    const mao: [number, number, number] = [0.5, 1 - 0.4, 2.75 - 1.5]; // 10 cm à direita, 8 cm abaixo, 30 cm à frente
     const r = raioDoOmbro(OLHO, FRENTE, mao, 0.2);
-    expect(r.dir[2]).toBeLessThan(-0.9); // quase todo para a frente
-    expect(Math.abs(r.dir[1])).toBeLessThan(0.3);
+    expect(r.dir[2]).toBeLessThan(-0.9);
+    expect(r.dir[1]).toBeLessThan(0.1); // não sobe
+  });
+
+  it("mão à direita: o laser converge para o centro", () => {
+    const r = raioDoOmbro(OLHO, FRENTE, [0.5, 0.6, 1.25], 0.2);
+    expect(r.dir[0]).toBeLessThan(0.05);
   });
 
   it("olhando para outro lado, o laser segue o olhar", () => {
-    const frente: [number, number, number] = [1, 0, 0];
-    const mao: [number, number, number] = [2, 1 - 1.25, 2.75 + 0.6];
-    const r = raioDoOmbro(OLHO, frente, mao, 0.2);
+    const r = raioDoOmbro(OLHO, [1, 0, 0], [2, 1 - 0.4, 2.75 + 0.5], 0.2);
     expect(r.dir[0]).toBeGreaterThan(0.9);
+  });
+});
+
+describe("suavizarRaio", () => {
+  it("anda parte do caminho e mantém a direção unitária", () => {
+    const a = { origem: [0, 0, 0] as [number, number, number], dir: [0, 0, -1] as [number, number, number] };
+    const b = { origem: [1, 0, 0] as [number, number, number], dir: [1, 0, 0] as [number, number, number] };
+    const r = suavizarRaio(a, b, 0.5);
+    expect(r.origem[0]).toBeCloseTo(0.5);
+    expect(Math.hypot(...r.dir)).toBeCloseTo(1);
+    expect(suavizarRaio(undefined, b)).toBe(b);
   });
 });

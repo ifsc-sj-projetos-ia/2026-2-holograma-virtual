@@ -63,18 +63,21 @@ export function raioDaMao(olho: V3, mao: V3): Raio {
   return { origem: mao, dir: [d[0] / m, d[1] / m, d[2] / m] };
 }
 
-/** Ombro a partir da CABEÇA (em metros), como no Meta Quest: para o lado e abaixo dos olhos. */
-export const OMBRO_CABECA = { lado: 0.18, abaixo: 0.2 };
+/**
+ * Ombro a partir da CABEÇA (em metros): ao lado e um pouco atrás dos olhos, quase na altura
+ * deles. No celular a mão precisa ficar à frente do rosto para a câmera vê-la — com um ombro
+ * mais baixo (como no Quest, ~20 cm abaixo) o raio subiria. Assim o laser segue quase a
+ * linha do olhar (mira o que a mão "cobre"), convergindo um pouco para o centro, e fica
+ * visível por sair inclinado da mão.
+ */
+export const OMBRO_CABECA = { lado: 0.16, atras: 0.12, abaixo: 0.04 };
 
 /**
- * Laser com a pose real da cabeça (modo Celular/AR): o ombro fica ao lado e abaixo dos olhos
- * e o raio vai do ombro, passando pela mão, para a frente — como o raio das mãos do Quest.
- * (O modelo de `raioDaMao`, com o ombro relativo à mão, serve no PC, onde a mão fica longe
- * da câmera; com a mão a 30–50 cm do rosto ele apontaria para cima.)
+ * Laser com a pose real da cabeça (modo Celular/AR): do ombro estimado, passando pela mão.
  * `frente`: direção do olhar; `metrosPorUnidade`: escala da cena.
  */
 export function raioDoOmbro(olho: V3, frente: V3, mao: V3, metrosPorUnidade: number): Raio {
-  // "lado" = direita de quem olha, no plano horizontal
+  // "lado" = direita de quem olha; "frente" só no plano horizontal
   let fx = frente[0];
   let fz = frente[2];
   const n = Math.hypot(fx, fz) || 1;
@@ -82,10 +85,27 @@ export function raioDoOmbro(olho: V3, frente: V3, mao: V3, metrosPorUnidade: num
   const lado: V3 = [-fz, 0, fx];
   const sinal = (mao[0] - olho[0]) * lado[0] + (mao[2] - olho[2]) * lado[2] >= 0 ? 1 : -1;
   const l = (OMBRO_CABECA.lado / metrosPorUnidade) * sinal;
-  const ombro: V3 = [olho[0] + lado[0] * l, olho[1] - OMBRO_CABECA.abaixo / metrosPorUnidade, olho[2] + lado[2] * l];
+  const a = OMBRO_CABECA.atras / metrosPorUnidade;
+  const ombro: V3 = [
+    olho[0] + lado[0] * l - fx * a,
+    olho[1] - OMBRO_CABECA.abaixo / metrosPorUnidade,
+    olho[2] + lado[2] * l - fz * a,
+  ];
   const d: V3 = [mao[0] - ombro[0], mao[1] - ombro[1], mao[2] - ombro[2]];
   const m = Math.hypot(d[0], d[1], d[2]) || 1;
   return { origem: mao, dir: [d[0] / m, d[1] / m, d[2] / m] };
+}
+
+/**
+ * Suavização exponencial do laser (origem e direção): tira o tremor da detecção sem deixar
+ * o laser "arrastado". `fator` = quanto da leitura nova entra a cada detecção.
+ */
+export function suavizarRaio(anterior: Raio | undefined, novo: Raio, fator = 0.45): Raio {
+  if (!anterior) return novo;
+  const o = anterior.origem.map((v, i) => v + (novo.origem[i] - v) * fator) as V3;
+  const d = anterior.dir.map((v, i) => v + (novo.dir[i] - v) * fator) as V3;
+  const n = Math.hypot(d[0], d[1], d[2]) || 1;
+  return { origem: o, dir: [d[0] / n, d[1] / n, d[2] / n] };
 }
 
 /** O alvo mais próximo atingido pelo raio (interseção raio × esfera), ou null. */
