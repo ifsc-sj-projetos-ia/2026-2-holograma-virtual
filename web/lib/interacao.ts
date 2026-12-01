@@ -1,4 +1,4 @@
-import { colidirEsferas, empurrarPorMao, type Esfera } from "./colisoes";
+import { colidirEsferas, empurrarVarredura, type Esfera } from "./colisoes";
 import { LIMITES_PADRAO, passoFisica, type CorpoFisico, type Limites } from "./fisica";
 import { GESTOS_DE_SEGURAR, type Gesto, type V3 } from "./tipos";
 
@@ -47,6 +47,7 @@ interface EstadoMao {
   anguloAnt: number;
   giroAnt: number | null;
   vistaEm: number;
+  contatosAnt: V3[] | null; // pontos de contato na leitura anterior (para a varredura)
   apontarDesde: number | null;
   gestoAnterior: Gesto;
 }
@@ -84,7 +85,7 @@ export const VEL_MAX = 12;
 export const TEMPO_REINICIO = 2;       // segundos apontando para reiniciar
 /** Uma mão que some por menos que isso (detecção falhou ao girar) continua segurando. */
 export const CARENCIA_SUMIU = 0.35;
-export const RAIO_CONTATO_MAO = 0.07;
+export const RAIO_CONTATO_MAO = 0.09;
 /** Quanto do raio do objeto fica à frente das pontas dos dedos (1 = a borda encosta nos dedos). */
 export const AFASTAMENTO_PEGADA = 0.85;
 /** Fração do caminho até a posição de pegada percorrida a cada leitura (desliza em ~150 ms). */
@@ -122,8 +123,7 @@ export class Interacao {
   escalando: EstadoEscala | null = null;
   /** Progresso (0..1) do gesto de reiniciar, para a interface. */
   progressoReinicio = 0;
-  /** Pontos de contato e velocidade de cada mão visível (empurram objetos soltos). */
-  private contatos: { pontos: V3[]; vel: V3 }[] = [];
+
 
   constructor(private limites: Limites = LIMITES_PADRAO, private defs: DefinicaoObjeto[] = PRIMITIVOS) {
     this.objetos = objetosIniciais(defs);
@@ -164,11 +164,13 @@ export class Interacao {
       if (!m) {
         m = {
           historico: [], segurando: null, offset: [0, 0, 0], anguloAnt: e.angulo, giroAnt: e.giro ?? null,
-          vistaEm: t, apontarDesde: null, gestoAnterior: e.gesto,
+          vistaEm: t, contatosAnt: null, apontarDesde: null, gestoAnterior: e.gesto,
         };
         this.maos.set(e.id, m);
       }
+      const dtLeitura = t - m.vistaEm;
       m.vistaEm = t;
+      this.empurrar(m, e.contatos ?? [e.pos], dtLeitura);
       m.historico.push({ t, pos: [...e.pos] as V3, angulo: e.angulo });
       while (m.historico.length > 2 && t - m.historico[0].t > JANELA_VELOCIDADE) m.historico.shift();
     }
@@ -231,11 +233,6 @@ export class Interacao {
       m.gestoAnterior = e.gesto;
     }
     this.progressoReinicio = Math.min(1, reinicio);
-    this.contatos = entradas.map((e) => ({
-      pontos: e.contatos ?? [e.pos],
-      vel: velocidade(this.maos.get(e.id)!.historico),
-    }));
-
     if (simularFisica) this.simular(dt);
   }
 
@@ -248,9 +245,29 @@ export class Interacao {
   }
 
   /**
-   * Objetos se empurram (esferas de mesma massa; o segurado é fixo) e a mão empurra
-   * os objetos soltos com as pontas dos dedos e a palma, quando está rápida.
+   * A mão empurra objetos soltos com VARREDURA: cada ponto de contato (pontas, falanges,
+   * nós dos dedos, palma) varre o segmento da leitura anterior até a atual, então uma mão
+   * rápida não atravessa o que estava no caminho. Só age se o ponto estiver rápido.
    */
+  private empurrar(m: EstadoMao, contatos: V3[], dt: number): void {
+    const ant = m.contatosAnt;
+    m.contatosAnt = contatos.map((p) => [...p] as V3);
+    if (!ant || ant.length !== contatos.length || dt <= 0 || dt > 0.25) return;
+    // Só o deslocamento da MÃO INTEIRA (o último ponto é o centro da palma) conta: os dedos
+    // se fechando para pegar não podem "dar um tapa" no objeto que você quer agarrar.
+    const u = contatos.length - 1;
+    const mov: V3 = [contatos[u][0] - ant[u][0], contatos[u][1] - ant[u][1], contatos[u][2] - ant[u][2]];
+    for (const o of this.objetos) {
+      if (o.seguradoPor) continue;
+      const corpo: Esfera = { pos: o.pos, vel: o.vel, raio: o.raio * o.escala };
+      for (const b of contatos) {
+        const a: V3 = [b[0] - mov[0], b[1] - mov[1], b[2] - mov[2]];
+        empurrarVarredura(corpo, a, b, dt, RAIO_CONTATO_MAO);
+      }
+    }
+  }
+
+  /** Objetos se empurram (esferas de mesma massa; o segurado é fixo e só empurra). */
   private resolverColisoes(): void {
     const corpos: (Esfera & { o: Objeto })[] = this.objetos.map((o) => ({ o, pos: o.pos, vel: o.vel, raio: o.raio * o.escala }));
     for (let it = 0; it < ITERACOES_COLISAO; it++) {
@@ -264,12 +281,6 @@ export class Interacao {
           if (fb) colidirEsferas(b, a, true);
           else colidirEsferas(a, b, fa);
         }
-      }
-    }
-    for (const c of this.contatos) {
-      for (const corpo of corpos) {
-        if (corpo.o.seguradoPor) continue;
-        for (const p of c.pontos) empurrarPorMao(corpo, p, c.vel, RAIO_CONTATO_MAO);
       }
     }
   }

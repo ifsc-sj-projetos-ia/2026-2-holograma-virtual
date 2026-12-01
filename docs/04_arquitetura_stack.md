@@ -88,7 +88,9 @@ Outras opções no painel: GPU/CPU (a CPU foi cerca de 3x mais lenta: 143 ms) e 
 8. **Filtro de estabilidade** do gesto (3 de 5 leituras) contra quadros isolados.
 9. **Física de contato, no estilo Meta Quest:**
    - os objetos são esferas que colidem entre si (mesma massa, restituição 0,35), e o objeto segurado empurra os outros;
-   - a **mão empurra** com as 5 pontas dos dedos e a palma, como corpo cinemático, mas **só quando se move a mais de 0,8 unidade/s**. Chegando devagar, a mão atravessa e pode pegar o objeto sem derrubá-lo.
+   - a **mão empurra** com 14 pontos (pontas, falanges do meio, nós dos dedos e palma), como corpo cinemático, mas **só quando se move a mais de 0,8 unidade/s**. Chegando devagar, a mão atravessa e pode pegar o objeto sem derrubá-lo;
+   - **sem tunelamento:** a mão rápida pula 10–30 cm entre duas detecções (cerca de 20/s). Por isso cada ponto **varre** o segmento da leitura anterior até a atual, como uma cápsula, e toda bolinha no caminho é empurrada. A normal vem do primeiro contato ao longo do trajeto;
+   - a varredura usa só o deslocamento da **mão inteira** (palma): fechar os dedos para pegar não "dá um tapa" no objeto.
 10. **Cenários:**
     - "objetos 3D" (moeda, troféu, caminhão);
     - "piscina de bolinhas": 90 bolinhas que assentam no fundo, testado para não se sobreporem e ficarem paradas.
