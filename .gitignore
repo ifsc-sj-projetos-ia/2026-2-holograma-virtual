@@ -1,0 +1,19 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+.ipynb_checkpoints/
+.pytest_cache/
+*.egg-info/
+# Web
+node_modules/
+web/dist/
+# Dados brutos (vídeos/imagens) nunca são versionados — só landmarks
+data/raw/
+data/external/
+*.mp4
+*.mov
+# Modelos do MediaPipe são baixados automaticamente (exceto o usado pelo app web)
+*.task
+!web/public/mediapipe/hand_landmarker.task
+.env

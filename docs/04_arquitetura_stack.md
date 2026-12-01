@@ -1,0 +1,115 @@
+# 4. O que será construído e a stack
+
+O projeto tem duas partes: uma de **ciência de dados** (Python) e um **app web** (JavaScript) que roda no celular. As duas compartilham o mesmo modelo do MediaPipe e a mesma normalização, para que o gesto treinado seja o gesto reconhecido.
+
+```
+                PYTHON (notebook Colab + scripts)                     NAVEGADOR (Chrome Android)
+ ┌───────────────────────────────────────────────────────┐     ┌──────────────────────────────────────────┐
+ │ HaGRIDv2 (landmarks) ─┐                               │     │ câmera traseira (getUserMedia)            │
+ │                        ├→ normalização → treino/aval. │     │   → MediaPipe Hand Landmarker (WASM/GPU)  │
+ │ coleta própria (CSV) ──┘    (por pessoa)  → MLP       │     │   → normalização (mesma do Python)        │
+ │                                  │                     │     │   → MLP (pesos JSON) → gesto              │
+ │                                  └─ exporta pesos ────────────→ máquina de estados: segurar/girar/soltar│
+ │                                     modelo_gestos.json │     │   → física (gravidade, quique, arremesso) │
+ └───────────────────────────────────────────────────────┘     │   → R3F/three.js: tela dividida (Cardb.)   │
+                                                               │     + giroscópio (DeviceOrientation)      │
+                                                               └──────────────────────────────────────────┘
+```
+
+## Parte 1: ciência de dados (Python)
+
+| Camada | Tecnologia | Por quê |
+|---|---|---|
+| Linguagem | **Python 3.11** | Padrão da disciplina; compatível com o MediaPipe |
+| Dados | **pandas**, **NumPy** | Leitura das anotações da HaGRID e dos CSVs |
+| Landmarks | **MediaPipe** (Python, Tasks API) | Mesmo modelo usado no navegador, para extrair pontos de vídeos de teste |
+| Modelos | **scikit-learn**: regra (baseline), kNN, Random Forest e MLP | Rápidos, explicáveis e treinam em segundos no Colab |
+| Avaliação | scikit-learn (`GroupKFold`, F1, matriz de confusão), **matplotlib** | Divisão por pessoa e figuras para o README |
+| Exportação | Script próprio: pesos do MLP → `modelo_gestos.json` | Um MLP pequeno são só algumas multiplicações de matriz, então não precisa de TensorFlow.js nem de ONNX no celular |
+| Notebook | **Jupyter / Google Colab** | Exigência da especificação (botão "Abrir no Colab") |
+| Testes | **pytest** | Normalização, exportação e paridade com o JS |
+
+## Parte 2: app web (celular)
+
+| Camada | Tecnologia | Por quê |
+|---|---|---|
+| Framework | **Next.js** (App Router) + **TypeScript** | Estrutura organizada, rotas (`/` Cardboard, `/pc` modo computador, `/coleta`, `/debug`) e deploy direto na Vercel. Tudo que usa câmera ou 3D roda no cliente (`"use client"` + import dinâmico sem SSR). |
+| Hospedagem | **Vercel** | HTTPS automático (exigido para a câmera) e um link novo a cada push. Para testar no celular pela rede local: `next dev --experimental-https`. |
+| Visão | **@mediapipe/tasks-vision** (`HandLandmarker`, WASM + GPU, `numHands: 2`) | O mesmo modelo do Python, rodando no navegador |
+| 3D | **three.js** via **React Three Fiber** + **drei** (`useGLTF`) | Cena declarativa em React e carregamento simples dos modelos GLB |
+| Cardboard | Renderização estéreo própria: duas câmeras com afastamento entre os olhos, desenhadas lado a lado num `useFrame` | Funciona em qualquer Android, sem depender de WebXR |
+| Fundo de realidade aumentada | `<video>` da câmera atrás do canvas transparente | Você vê a sala "através" do celular |
+| Câmera e zoom | `enumerateDevices` (lista as câmeras traseiras, como a ultra-wide 0,6x) + `track.applyConstraints({ zoom })` quando `getCapabilities().zoom` existe. Senão, **zoom digital** por recorte do vídeo. | O suporte varia por aparelho. A página `/debug` mostra o que o seu celular oferece. |
+| Movimento da cabeça | **DeviceOrientation API** | O giroscópio gira a câmera virtual (3 graus de liberdade) |
+| Física | Escrita à mão em TypeScript: gravidade, quique, atrito, arremesso | Poucas linhas; fácil de testar e explicar |
+| Inferência do gesto | MLP em TypeScript puro lendo `public/modelo_gestos.json` | Menos de 1 ms por mão e por quadro |
+| Objetos 3D | Modelos **GLB prontos, CC0**: [Kenney](https://kenney.nl) e [Quaternius](https://quaternius.com). Créditos em `web/CREDITOS.md` | Licença livre, sem exigência de atribuição, e leves para celular |
+| Testes | **Vitest** | Máquina de estados dos gestos, escala com duas mãos, física e paridade das previsões com o Python |
+
+## Desempenho e sensação de tempo real (testado com usuário)
+
+A detecção das mãos é a parte mais pesada (40–80 ms por quadro no notebook de desenvolvimento). Testamos duas arquiteturas, e as duas ficaram no app, escolhidas por um botão no painel:
+
+| Modo | Como funciona | FPS da cena | Detecções/s | Atraso | Sensação no teste |
+|---|---|---|---|---|---|
+| **Direto (padrão)** | detecção síncrona na thread principal; a mão é desenhada exatamente onde foi detectada | 15–20 | 15–20 | ~45–57 ms | **a melhor**: "consegui usar bem" |
+| Fluido | MediaPipe num Web Worker (`web/lib/maos.worker.ts`); cena a 60 FPS; mão prevista entre detecções e seguida suavemente | 60 | 11–18 | ~50–85 ms | mais FPS, mas a mão pareceu atrasada e "travando" |
+
+O que tentamos no modo fluido, em ordem:
+
+1. **Interpolar** até a última detecção: a mão ficou atrasada (cerca de 50–100 ms a mais).
+2. **Prever** cada ponto com 80% da velocidade: efeito serrote. A mão passava do ponto e voltava a cada detecção, e o ruído dos dedos era amplificado.
+3. **Prever só o deslocamento da mão** com 50% da velocidade e segui-lo suavemente: melhorou, mas o tempo de detecção variava muito (46–83 ms) porque o MediaPipe e a cena 3D disputavam a mesma GPU.
+
+**Lição para a apresentação:** FPS alto não é o mesmo que tempo real. Para interação com as mãos, a **latência e a regularidade** importam mais que a fluidez da cena. Escolhemos o modo direto por um **teste com usuário**, não pela métrica de FPS.
+
+Outras opções no painel: GPU/CPU (a CPU foi cerca de 3x mais lenta: 143 ms) e **suavização** One Euro (desligada por padrão, porque somava atraso).
+
+## Modo PC (webcam do computador)
+
+- Mesmo classificador, mesmas interações e mesma física. Só muda a "casca":
+  - webcam **frontal** (imagem espelhada, como um espelho);
+  - fundo com **cenário virtual** (céu ou sala simples do drei `Environment`), sem mostrar a câmera;
+  - visão única, sem tela dividida.
+- As mãos viram **cursores 3D** (esfera ou esqueleto da mão) dentro da cena, para você ver onde está pegando.
+- Serve como **ambiente de desenvolvimento** (tudo é testado no PC antes de ir para o celular) e como **segundo cenário de avaliação**.
+
+## Como mão e objeto se encontram
+
+1. O MediaPipe devolve a posição da mão na imagem, em x e y.
+2. A **profundidade** é estimada pelo tamanho aparente da mão. No modo PC, o padrão é **"espelho"**: aproximar a mão da câmera traz a mão para perto de você. O modo "empurrar" (aproximar = entrar na cena) foi testado e achado menos intuitivo, e fica como opção no painel.
+3. **Suavização (opcional, desligada por padrão):** um filtro *One Euro* (Casiez et al., 2012) pode tirar o tremor da mão parada, mas no teste de uso somou atraso.
+4. Esse ponto 3D vira um "cursor" na cena. Se o gesto for `PUNHO` ou `PINCA` e o cursor estiver a menos de um raio do objeto, o objeto é **agarrado**.
+5. Enquanto segura, o objeto segue o cursor e **gira** com o ângulo do pulso (vetor pulso → dedo médio).
+6. Quando o gesto vira `ABERTA`, o objeto é **solto** com a velocidade média da mão nos últimos 100 ms. Daí em diante a física assume.
+7. **Escala com duas mãos:** quando as duas mãos fazem `PINCA` sobre o mesmo objeto, guarda-se a distância inicial entre as pinças, `d0`. A cada quadro, a escala vira `escala0 × d/d0`, com suavização e limite de 0,3x a 3x. Soltar qualquer uma das mãos fixa o novo tamanho.
+8. Para o objeto não cair ou pular com um único quadro errado, o gesto passa por um **filtro de estabilidade** (o gesto precisa se manter por cerca de 3 quadros). Essa técnica já foi usada no projeto anterior.
+
+## Estrutura do repositório (prevista)
+
+```
+2026-2-holograma-virtual/
+├── README.md, LICENSE, requirements.txt
+├── docs/                      # escopo, dados, ética, arquitetura, plano
+├── src/holograma/             # Python: dados, normalização, treino, avaliação, exportação
+├── notebooks/holograma_colab.ipynb
+├── data/
+│   ├── README.md              # fontes, licenças, protocolo de coleta
+│   └── landmarks/             # CSVs (só números)
+├── results/                   # métricas e figuras
+├── web/                       # app Next.js (TypeScript)
+│   ├── app/                   # rotas: / (AR + Cardboard), /pc (webcam + cenário virtual), /coleta, /debug
+│   ├── lib/                   # mãos, gestos (MLP), interação, física, câmera/zoom
+│   ├── public/modelos/*.glb   # objetos 3D CC0
+│   ├── public/modelo_gestos.json
+│   └── CREDITOS.md            # origem e licença de cada modelo 3D
+└── tests/                     # pytest
+```
+
+## O que já existe do projeto anterior
+
+Será **copiado e adaptado** do projeto de Libras, com testes:
+
+- normalização dos landmarks (proporção, translação, escala, espelhamento);
+- avaliação por pessoa, teste entre domínios e ablação da normalização;
+- filtro de estabilidade (frames isolados não disparam ações).

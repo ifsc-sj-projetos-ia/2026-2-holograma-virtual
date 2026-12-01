@@ -1,0 +1,274 @@
+import { LIMITES_PADRAO, passoFisica, type CorpoFisico, type Limites } from "./fisica";
+import { GESTOS_DE_SEGURAR, type Gesto, type V3 } from "./tipos";
+
+export type FormaObjeto = "cubo" | "esfera" | "cilindro" | "toro" | "cone";
+
+export interface Objeto extends CorpoFisico {
+  id: string;
+  forma: FormaObjeto;
+  cor: string;
+  seguradoPor: string | null;
+}
+
+/** Uma mão neste quadro, já no espaço do mundo. */
+export interface MaoEntrada {
+  id: string;
+  pos: V3;      // ponto de pegada no mundo
+  angulo: number;
+  gesto: Gesto; // gesto já filtrado (estável)
+}
+
+interface EstadoMao {
+  historico: { t: number; pos: V3; angulo: number }[];
+  segurando: string | null;
+  offset: V3;
+  angulo0: number;
+  rot0: number;
+  apontarDesde: number | null;
+  gestoAnterior: Gesto;
+}
+
+interface EstadoEscala {
+  objeto: string;
+  maos: [string, string];
+  d0: number;
+  escala0: number;
+}
+
+export const ALCANCE_EXTRA = 0.35;     // folga para pegar além do raio do objeto
+export const ESCALA_MIN = 0.3;
+export const ESCALA_MAX = 3;
+export const JANELA_VELOCIDADE = 0.12; // segundos usados para medir a velocidade do arremesso
+export const FATOR_ARREMESSO = 1.2;
+export const VEL_MAX = 12;
+export const TEMPO_REINICIO = 2;       // segundos apontando para reiniciar
+
+const sub = (a: V3, b: V3): V3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+const add = (a: V3, b: V3): V3 => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
+const dist = (a: V3, b: V3) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+
+export function objetosIniciais(): Objeto[] {
+  const base = { vel: [0, 0, 0] as V3, rot: 0, velAng: 0, escala: 1, seguradoPor: null };
+  return [
+    { ...base, id: "cubo", forma: "cubo", cor: "#4fc3f7", pos: [-1.3, 0.6, 0], vel: [0, 0, 0], raio: 0.35 },
+    { ...base, id: "esfera", forma: "esfera", cor: "#ff8a65", pos: [0, 0.9, 0], vel: [0, 0, 0], raio: 0.35 },
+    { ...base, id: "toro", forma: "toro", cor: "#ba68c8", pos: [1.3, 0.6, 0], vel: [0, 0, 0], raio: 0.38 },
+  ];
+}
+
+/**
+ * Máquina de estados das interações:
+ * - PUNHO/PINCA perto de um objeto → segura; o objeto segue a mão e gira com o pulso;
+ * - deixar de segurar (qualquer outro gesto ou a mão sumir) → solta com a velocidade da mão;
+ * - PINCA com as duas mãos no mesmo objeto → escala pela distância entre as mãos;
+ * - APONTAR parado por 2 s → reinicia a cena.
+ * Não depende de React nem de three.js, para poder ser testada.
+ */
+export class Interacao {
+  objetos: Objeto[] = objetosIniciais();
+  private maos = new Map<string, EstadoMao>();
+  escalando: EstadoEscala | null = null;
+  /** Progresso (0..1) do gesto de reiniciar, para a interface. */
+  progressoReinicio = 0;
+
+  constructor(private limites: Limites = LIMITES_PADRAO) {}
+
+  reiniciar(): void {
+    this.objetos = objetosIniciais();
+    for (const m of this.maos.values()) m.segurando = null;
+    this.escalando = null;
+  }
+
+  /**
+   * Processa uma leitura das mãos no instante `t` (segundos).
+   * Com `simularFisica = false`, só atualiza as mãos e o que elas seguram; a física dos
+   * objetos soltos fica a cargo de `simular(dt)`, chamado a cada quadro da renderização.
+   * Assim a detecção (mais lenta) e a renderização (60 FPS) ficam independentes.
+   */
+  atualizar(t: number, dt: number, entradas: MaoEntrada[], simularFisica = true): void {
+    const vistas = new Set(entradas.map((e) => e.id));
+
+    // Mãos que sumiram: soltam o que seguravam.
+    for (const [id, m] of this.maos) {
+      if (!vistas.has(id)) {
+        this.soltar(m, t);
+        this.maos.delete(id);
+      }
+    }
+
+    for (const e of entradas) {
+      let m = this.maos.get(e.id);
+      if (!m) {
+        m = { historico: [], segurando: null, offset: [0, 0, 0], angulo0: 0, rot0: 0, apontarDesde: null, gestoAnterior: e.gesto };
+        this.maos.set(e.id, m);
+      }
+      m.historico.push({ t, pos: [...e.pos] as V3, angulo: e.angulo });
+      while (m.historico.length > 2 && t - m.historico[0].t > JANELA_VELOCIDADE) m.historico.shift();
+    }
+
+    this.atualizarEscala(entradas);
+
+    let reinicio = 0;
+    for (const e of entradas) {
+      const m = this.maos.get(e.id)!;
+      const segura = GESTOS_DE_SEGURAR.has(e.gesto);
+      const emEscala = this.escalando?.maos.includes(e.id) ?? false;
+
+      if (m.segurando && !segura) {
+        this.soltar(m, t);
+      } else if (m.segurando && segura && !emEscala) {
+        const obj = this.objeto(m.segurando);
+        if (obj) {
+          obj.pos = add(e.pos, m.offset);
+          obj.rot = m.rot0 + (e.angulo - m.angulo0);
+          obj.vel = [0, 0, 0];
+          obj.velAng = 0;
+        }
+      } else if (!m.segurando && segura && !emEscala) {
+        // Só pega no momento em que a mão fecha: arrastar a mão fechada por cima não pega.
+        const acabouDeFechar = !GESTOS_DE_SEGURAR.has(m.gestoAnterior);
+        const alvo = acabouDeFechar ? this.maisProximoLivre(e.pos) : null;
+        if (alvo) {
+          alvo.seguradoPor = e.id;
+          m.segurando = alvo.id;
+          m.offset = sub(alvo.pos, e.pos);
+          // aproxima o objeto da mão aos poucos: fica com metade do deslocamento inicial
+          m.offset = [m.offset[0] * 0.5, m.offset[1] * 0.5, m.offset[2] * 0.5];
+          m.angulo0 = e.angulo;
+          m.rot0 = alvo.rot;
+        }
+      }
+
+      if (e.gesto === "APONTAR" && !m.segurando) {
+        m.apontarDesde ??= t;
+        reinicio = Math.max(reinicio, (t - m.apontarDesde) / TEMPO_REINICIO);
+        if (t - m.apontarDesde >= TEMPO_REINICIO) {
+          this.reiniciar();
+          m.apontarDesde = null;
+          reinicio = 0;
+        }
+      } else {
+        m.apontarDesde = null;
+      }
+      m.gestoAnterior = e.gesto;
+    }
+    this.progressoReinicio = Math.min(1, reinicio);
+
+    if (simularFisica) this.simular(dt);
+  }
+
+  /** Avança só a física dos objetos soltos (quadros sem leitura nova das mãos). */
+  simular(dt: number): void {
+    for (const o of this.objetos) {
+      if (!o.seguradoPor) passoFisica(o, dt, this.limites);
+    }
+  }
+
+  /** Escala com duas pinças sobre o mesmo objeto. */
+  private atualizarEscala(entradas: MaoEntrada[]): void {
+    const pincas = entradas.filter((e) => e.gesto === "PINCA");
+    if (pincas.length < 2) {
+      if (this.escalando) this.encerrarEscala(entradas);
+      return;
+    }
+    const [a, b] = pincas;
+    const dAB = dist(a.pos, b.pos);
+    if (this.escalando) {
+      const obj = this.objeto(this.escalando.objeto);
+      if (!obj || !this.escalando.maos.includes(a.id) || !this.escalando.maos.includes(b.id)) {
+        this.encerrarEscala(entradas);
+        return;
+      }
+      const alvo = this.escalando.escala0 * (dAB / this.escalando.d0);
+      obj.escala = Math.min(ESCALA_MAX, Math.max(ESCALA_MIN, alvo));
+      obj.pos = [(a.pos[0] + b.pos[0]) / 2, (a.pos[1] + b.pos[1]) / 2, (a.pos[2] + b.pos[2]) / 2];
+      obj.vel = [0, 0, 0];
+      return;
+    }
+    // Começa a escalar se uma mão já segura um objeto e a outra pinça perto dele,
+    // ou se as duas pinças estão perto do mesmo objeto.
+    const ma = this.maos.get(a.id)!;
+    const mb = this.maos.get(b.id)!;
+    let obj = ma.segurando ? this.objeto(ma.segurando) : mb.segurando ? this.objeto(mb.segurando) : undefined;
+    if (!obj) {
+      const pa = this.maisProximoLivre(a.pos);
+      const pb = this.maisProximoLivre(b.pos);
+      if (pa && pa === pb) obj = pa;
+    } else {
+      const outra = ma.segurando ? b : a;
+      if (dist(outra.pos, obj.pos) > this.alcance(obj) * 1.5) obj = undefined;
+    }
+    if (!obj || dAB < 1e-6) return;
+    for (const m of [ma, mb]) m.segurando = null;
+    obj.seguradoPor = `${a.id}+${b.id}`;
+    this.escalando = { objeto: obj.id, maos: [a.id, b.id], d0: dAB, escala0: obj.escala };
+  }
+
+  private encerrarEscala(entradas: MaoEntrada[]): void {
+    const e = this.escalando!;
+    const obj = this.objeto(e.objeto);
+    this.escalando = null;
+    if (!obj) return;
+    obj.seguradoPor = null;
+    // Se uma das mãos continua segurando, ela fica com o objeto.
+    for (const ent of entradas) {
+      const m = this.maos.get(ent.id);
+      if (m && e.maos.includes(ent.id) && GESTOS_DE_SEGURAR.has(ent.gesto)) {
+        obj.seguradoPor = ent.id;
+        m.segurando = obj.id;
+        m.offset = sub(obj.pos, ent.pos);
+        m.angulo0 = ent.angulo;
+        m.rot0 = obj.rot;
+        return;
+      }
+    }
+  }
+
+  private soltar(m: EstadoMao, t: number): void {
+    if (!m.segurando) return;
+    const obj = this.objeto(m.segurando);
+    m.segurando = null;
+    if (!obj) return;
+    obj.seguradoPor = null;
+    const h = m.historico;
+    if (h.length >= 2) {
+      const a = h[0];
+      const b = h[h.length - 1];
+      const dt = Math.max(b.t - a.t, 1e-3);
+      obj.vel = sub(b.pos, a.pos).map((v) => {
+        const vel = (v / dt) * FATOR_ARREMESSO;
+        return Math.max(-VEL_MAX, Math.min(VEL_MAX, vel));
+      }) as V3;
+      obj.velAng = (b.angulo - a.angulo) / dt;
+    }
+    void t;
+  }
+
+  private alcance(o: Objeto): number {
+    return o.raio * o.escala + ALCANCE_EXTRA;
+  }
+
+  /** Objeto livre ao alcance desta posição (para destacar na tela). */
+  alvoAlcancavel(pos: V3): Objeto | null {
+    return this.maisProximoLivre(pos);
+  }
+
+  private maisProximoLivre(pos: V3): Objeto | null {
+    let melhor: Objeto | null = null;
+    let melhorD = Infinity;
+    for (const o of this.objetos) {
+      if (o.seguradoPor) continue;
+      const d = dist(pos, o.pos);
+      if (d < this.alcance(o) && d < melhorD) [melhor, melhorD] = [o, d];
+    }
+    return melhor;
+  }
+
+  objeto(id: string): Objeto | undefined {
+    return this.objetos.find((o) => o.id === id);
+  }
+
+  segurando(maoId: string): string | null {
+    return this.maos.get(maoId)?.segurando ?? null;
+  }
+}

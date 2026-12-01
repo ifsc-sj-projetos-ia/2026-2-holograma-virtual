@@ -1,0 +1,92 @@
+{
+  "experimento": "E1_hagrid_train_para_test",
+  "aumento": false,
+  "n_treino": 25458,
+  "n_teste": 10047,
+  "modelos": {
+    "regra": {
+      "acuracia": 0.7660993331342689,
+      "f1_macro": 0.7629157279613886,
+      "f1_por_gesto": {
+        "ABERTA": 0.7976739522759174,
+        "PUNHO": 0.6926790024135157,
+        "PINCA": 0.890486097976168,
+        "APONTAR": 0.8641165755919854,
+        "OUTRO": 0.5696230115493571
+      }
+    },
+    "knn": {
+      "acuracia": 0.9869612819747188,
+      "f1_macro": 0.9861448311171774,
+      "f1_por_gesto": {
+        "ABERTA": 0.9944041450777202,
+        "PUNHO": 0.9933444259567388,
+        "PINCA": 0.9947970863683663,
+        "APONTAR": 0.9695452649144765,
+        "OUTRO": 0.9786332332685855
+      },
+      "segundos_treino": 0.2,
+      "ms_por_amostra_python": 0.0346
+    },
+    "rf": {
+      "acuracia": 0.9850701702000597,
+      "f1_macro": 0.9841223311670486,
+      "f1_por_gesto": {
+        "ABERTA": 0.9933388842631141,
+        "PUNHO": 0.9924874791318865,
+        "PINCA": 0.9937578027465668,
+        "APONTAR": 0.9649122807017544,
+        "OUTRO": 0.9761152089919213
+      },
+      "segundos_treino": 5.8,
+      "ms_por_amostra_python": 0.0088
+    },
+    "mlp": {
+      "acuracia": 0.9878570717627152,
+      "f1_macro": 0.9870156403292905,
+      "f1_por_gesto": {
+        "ABERTA": 0.9954090150250418,
+        "PUNHO": 0.9937629937629938,
+        "PINCA": 0.9950020824656394,
+        "APONTAR": 0.9707112970711297,
+        "OUTRO": 0.9801928133216476
+      },
+      "segundos_treino": 4.5,
+      "ms_por_amostra_python": 0.0025
+    }
+  },
+  "vies_mlp": {
+    "etnia": {
+      "Asian": {
+        "acuracia": 0.9899749373433584,
+        "n": 399
+      },
+      "Black": {
+        "acuracia": 0.9865168539325843,
+        "n": 445
+      },
+      "Indian": {
+        "acuracia": 0.9940828402366864,
+        "n": 169
+      },
+      "White": {
+        "acuracia": 0.9881862404447533,
+        "n": 8634
+      },
+      "desconhecido": {
+        "acuracia": 0.9775,
+        "n": 400
+      }
+    },
+    "genero": {
+      "female": {
+        "acuracia": 0.9899026325279481,
+        "n": 5546
+      },
+      "male": {
+        "acuracia": 0.9853365918684737,
+        "n": 4501
+      }
+    }
+  }
+}

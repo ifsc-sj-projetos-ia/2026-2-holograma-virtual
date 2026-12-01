@@ -1,0 +1,115 @@
+.raiz {
+  position: fixed;
+  inset: 0;
+  background: #0b1220;
+  color: #e2e8f0;
+  font-family: system-ui, sans-serif;
+}
+
+.canvas {
+  position: absolute !important;
+  inset: 0;
+}
+
+/* O vídeo precisa estar no DOM e tocando para o MediaPipe ler os quadros. */
+.videoOculto {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.preview {
+  position: absolute;
+  right: 16px;
+  bottom: 16px;
+  width: 240px;
+  border-radius: 10px;
+  transform: scaleX(-1);
+  z-index: 3;
+  box-shadow: 0 4px 20px rgb(0 0 0 / 0.4);
+}
+
+.inicio {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 12px;
+  padding: 24px max(24px, calc((100vw - 640px) / 2));
+  text-align: center;
+  background: rgb(11 18 32 / 0.6);
+  backdrop-filter: blur(4px);
+}
+
+.inicio h1 {
+  font-size: 1.8rem;
+  margin: 0;
+}
+
+.inicio button,
+.hud button {
+  font: inherit;
+  cursor: pointer;
+  border: 1px solid #7dd3fc;
+  background: #0c4a6e;
+  color: #e0f2fe;
+  border-radius: 8px;
+  padding: 8px 16px;
+}
+
+.inicio button {
+  justify-self: center;
+  font-size: 1.1rem;
+  padding: 12px 28px;
+}
+
+.privacidade {
+  font-size: 0.9rem;
+  opacity: 0.8;
+}
+
+.erro {
+  color: #fca5a5;
+}
+
+.hud {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  z-index: 3;
+  display: grid;
+  gap: 4px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: rgb(15 23 42 / 0.75);
+  font-size: 0.9rem;
+  max-width: calc(100vw - 24px);
+}
+
+.hud button {
+  padding: 3px 10px;
+  margin-left: 8px;
+  font-size: 0.8rem;
+}
+
+.botoes {
+  margin-top: 4px;
+}
+
+.botoes button:first-child {
+  margin-left: 0;
+}
+
+.seletor select {
+  font: inherit;
+  background: #0f172a;
+  color: #e2e8f0;
+  border: 1px solid #334155;
+  border-radius: 6px;
+  padding: 4px 8px;
+  max-width: 260px;
+}
