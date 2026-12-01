@@ -14,6 +14,7 @@ import CartaoInfo from "./cena/CartaoInfo";
 import LaserMao from "./cena/LaserMao";
 import Logica from "./cena/Logica";
 import { desbloquearVoz } from "@/lib/voz";
+import CalibrarPinca from "./CalibrarPinca";
 import MaoVisual from "./cena/MaoVisual";
 import Objetos from "./cena/Objetos";
 import Piscina from "./cena/Piscina";
@@ -47,6 +48,7 @@ export default function CenaCardboard() {
   const [erro, setErro] = useState<string | null>(null);
   const liberarTela = useRef<(() => void) | null>(null);
   const [telaCheia, setTelaCheia] = useState(false);
+  const [calibrando, setCalibrando] = useState(false);
 
   useEffect(() => {
     const aoMudar = () => setTelaCheia(emTelaCheia());
@@ -132,6 +134,7 @@ export default function CenaCardboard() {
       </Canvas>
 
       {estereo && iniciado && <div className={styles.divisoria} aria-hidden />}
+      {iniciado && calibrando && <CalibrarPinca sessaoRef={sessaoRef} onFim={() => setCalibrando(false)} />}
 
       {/* Só aparece em retrato (CSS): o Cardboard precisa do celular deitado. */}
       {iniciado && (
@@ -175,6 +178,7 @@ export default function CenaCardboard() {
             </button>
             
             <button onClick={() => sessaoRef.current.interacao.reiniciar()}>Reiniciar objetos</button>
+            <button onClick={() => { setPainel(false); setCalibrando(true); }}>Calibrar pinça</button>
             <button onClick={() => setPainel(false)}>Fechar</button>
           </div>
           {!giroscopio && <p className={styles.nota}>Sem giroscópio neste aparelho: a visão fica fixa.</p>}

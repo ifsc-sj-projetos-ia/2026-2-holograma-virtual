@@ -46,7 +46,8 @@ export default function LaserMao({ indice, sessaoRef, escala = 1 }: {
     }
     const naMira = mira.id !== null;
     cursor.current?.position.set(f[0], f[1], f[2]);
-    cursor.current?.scale.setScalar((naMira ? 1.6 : 1) * escala);
+    // Como no Quest: o cursor encolhe conforme a pinça fecha (mostra que o "clique" vem aí).
+    cursor.current?.scale.setScalar((naMira ? 1.6 : 1) * (1 - 0.55 * m.forcaPinca) * escala);
     if (matCursor.current) matCursor.current.opacity = naMira ? 0.95 : 0.55;
     if (matPonto.current) matPonto.current.opacity = naMira ? 1 : 0.7;
   });

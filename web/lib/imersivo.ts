@@ -32,10 +32,16 @@ export function entrarModoImersivo(): Promise<boolean> {
  * Trava a tela na horizontal. Só funciona com a página em tela cheia — numa sessão AR com
  * interface sobreposta (dom-overlay) o Chrome do Android já está em tela cheia. Nunca rejeita.
  */
-export function travarHorizontal(): Promise<boolean> {
+export function travarHorizontal(elemento?: HTMLElement | null): Promise<boolean> {
   const orientacao = screen.orientation as OrientacaoTravavel | undefined;
   if (!orientacao?.lock) return Promise.resolve(false);
-  return orientacao.lock("landscape").then(() => true).catch(() => false);
+  const travar = () => orientacao.lock!("landscape").then(() => true);
+  // 1ª tentativa: direto. 2ª: pondo o elemento em tela cheia antes (alguns navegadores exigem).
+  return travar().catch(() =>
+    elemento && !document.fullscreenElement
+      ? elemento.requestFullscreen().then(travar).catch(() => false)
+      : false,
+  );
 }
 
 /** Mantém a tela acesa (Wake Lock). Devolve uma função que libera. */

@@ -342,3 +342,11 @@
     }
   }
 }
+
+.dicaGire {
+  max-width: 34ch;
+  font-family: var(--sans);
+  font-size: 0.9rem;
+  line-height: 1.5;
+  color: var(--suave);
+}

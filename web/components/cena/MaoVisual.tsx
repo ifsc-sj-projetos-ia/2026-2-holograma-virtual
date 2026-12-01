@@ -145,8 +145,7 @@ export default function MaoVisual({ indice, sessaoRef, espessura = 1, pistasChao
 
     // Gotinha da pinça: entre as pontas do polegar e do indicador, mais forte perto da pinça.
     if (gota.current && matGota.current) {
-      const d = Math.hypot(P[4][0] - P[8][0], P[4][1] - P[8][1], P[4][2] - P[8][2]);
-      const fechando = Math.max(0, Math.min(1, 1 - (d - raio * 2) / (raio * 8)));
+      const fechando = m.forcaPinca; // pinça geométrica (lib/pinca.ts)
       gota.current.position.set((P[4][0] + P[8][0]) / 2, (P[4][1] + P[8][1]) / 2, (P[4][2] + P[8][2]) / 2);
       gota.current.visible = !m.segurando;
       gota.current.scale.setScalar(raio * (0.45 + 0.35 * fechando));

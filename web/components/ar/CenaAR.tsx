@@ -20,6 +20,7 @@ import Piscina from "../cena/Piscina";
 import { PainelRastreamento } from "../Controles";
 import SeletorCenario from "../SeletorCenario";
 import { cenarioDaUrl, useCenario } from "../useCenario";
+import CalibrarPinca from "../CalibrarPinca";
 import { useEmularMaos } from "../useEmularMaos";
 import { useRastreador } from "../useRastreador";
 import CeuVR from "./CeuVR";
@@ -29,7 +30,7 @@ import styles from "./CenaAR.module.css";
 type Suporte = "verificando" | "sim" | "nao";
 
 /** Marca de versão no painel de diagnóstico (confirma que o celular não está com uma versão em cache). */
-const VERSAO = "ar-9";
+const VERSAO = "ar-10";
 
 /**
  * Modo Celular (WebXR + ARCore, 6DoF): os objetos ficam presos a uma mesa no mundo real e
@@ -59,6 +60,8 @@ export default function CenaAR() {
   const [estereo, setEstereo] = useState(true);
   const [virtual, setVirtual] = useState(false);
   const [maoCrianca, setMaoCrianca] = useState(false);
+  const [trava, setTrava] = useState<"?" | "ok" | "falhou">("?");
+  const [calibrando, setCalibrando] = useState(false);
   const [vozEscolhida, setVoz] = useState<boolean | null>(null);
   const voz = vozEscolhida ?? cenario.voz;
   const [painel, setPainel] = useState(false);
@@ -137,7 +140,8 @@ export default function CenaAR() {
         controleRef.current.status = "procurando";
         gl.xr.setReferenceSpaceType(controleRef.current.temChao ? "local-floor" : "local");
         await gl.xr.setSession(sessao);
-        void travarHorizontal(); // o modo Celular é sempre na horizontal (com ou sem Cardboard)
+        // o modo Celular é sempre na horizontal (com ou sem Cardboard)
+        void travarHorizontal().then((ok) => setTrava(ok ? "ok" : "falhou"));
         sessaoXR.current = sessao;
         setEmSessao(true);
         sessao.addEventListener("end", () => {
@@ -222,10 +226,20 @@ export default function CenaAR() {
           <div className={styles.gire} role="status">
             <span aria-hidden>↻</span>
             <p>Gire o celular para a horizontal</p>
-            <button onClick={() => void travarHorizontal()}>Travar na horizontal</button>
+            {trava === "falhou" ? (
+              <p className={styles.dicaGire}>
+                O navegador não deixou travar a tela durante o AR. Ative a <b>rotação automática</b> do Android (no
+                painel de atalhos) e deite o celular.
+              </p>
+            ) : (
+              <button onClick={() => void travarHorizontal(overlay.current).then((ok) => setTrava(ok ? "ok" : "falhou"))}>
+                Travar na horizontal
+              </button>
+            )}
           </div>
         )}
-        {emSessao && !painel && (
+        {emSessao && calibrando && <CalibrarPinca sessaoRef={sessaoRef} onFim={() => setCalibrando(false)} />}
+        {emSessao && !painel && !calibrando && (
           <button className={styles.engrenagem} onClick={() => setPainel(true)} aria-label="Configurações">
             ···
           </button>
@@ -250,6 +264,7 @@ export default function CenaAR() {
               </button>
               <button onClick={() => sessaoRef.current.interacao.reiniciar()}>Reiniciar objetos</button>
               <button onClick={() => setVoz(!voz)}>Voz {voz ? "ligada" : "desligada"}</button>
+              <button onClick={() => { setPainel(false); setCalibrando(true); }}>Calibrar pinça</button>
             </div>
             <div className={styles.linha}>
               <button className={styles.primario} onClick={() => setPainel(false)}>Voltar</button>

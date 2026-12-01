@@ -18,6 +18,7 @@ import { PainelRastreamento, SeletorCamera } from "./Controles";
 import SeletorCenario from "./SeletorCenario";
 import { useCamera } from "./useCamera";
 import { cenarioDaUrl, useCenario } from "./useCenario";
+import CalibrarPinca from "./CalibrarPinca";
 import { useEmularMaos } from "./useEmularMaos";
 import { useRastreador } from "./useRastreador";
 import { desbloquearVoz } from "@/lib/voz";
@@ -34,6 +35,7 @@ export default function CenaPC() {
   useEmularMaos(sessaoRef);
   // Voz: segue o padrão do cenário (ligada nos infantis) até a pessoa escolher.
   const [vozEscolhida, setVoz] = useState<boolean | null>(null);
+  const [calibrando, setCalibrando] = useState(false);
   const voz = vozEscolhida ?? cenario.voz;
   const [erro, setErro] = useState<string | null>(null);
   const [mostrarCamera, setMostrarCamera] = useState(false);
@@ -80,6 +82,8 @@ export default function CenaPC() {
         )}
       </Canvas>
 
+      {calibrando && <CalibrarPinca sessaoRef={sessaoRef} onFim={() => setCalibrando(false)} />}
+
       {!iniciado && (
         <div className={styles.inicio}>
           <Link href="/" className={styles.voltar}>← início</Link>
@@ -111,6 +115,7 @@ export default function CenaPC() {
             <SeletorCenario valor={cenario.id} onChange={trocarCenario} />
             <button onClick={() => sessaoRef.current.interacao.reiniciar()}>Reiniciar cena</button>
             <button onClick={() => setVoz(!voz)}>voz: {voz ? "ligada" : "desligada"}</button>
+            <button onClick={() => setCalibrando(true)}>calibrar pinça</button>
             <button onClick={() => setMostrarCamera((v) => !v)}>{mostrarCamera ? "Ocultar" : "Mostrar"} webcam</button>
             <button
               title="espelho: aproximar a mão da câmera traz para perto de você · empurrar: aproximar entra na cena"

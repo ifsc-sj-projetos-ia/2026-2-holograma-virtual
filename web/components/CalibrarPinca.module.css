@@ -1,0 +1,109 @@
+.raiz {
+  position: absolute;
+  left: 50%;
+  bottom: max(12px, env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  z-index: 30;
+  width: min(94vw, 440px);
+  display: grid;
+  gap: 12px;
+  padding: 18px;
+  border-radius: 16px;
+  background: rgb(0 0 0 / 0.86);
+  backdrop-filter: blur(8px);
+  border: 1px solid var(--borda);
+  color: var(--texto);
+  font-family: var(--sans);
+  pointer-events: auto;
+}
+
+.rotulo {
+  font-family: var(--mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.2em;
+  color: var(--suave);
+}
+
+.raiz h2 {
+  font-family: var(--mono);
+  font-weight: 400;
+  font-size: 1.4rem;
+  letter-spacing: -0.03em;
+}
+
+.texto {
+  color: var(--suave);
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+
+.texto b {
+  color: var(--texto);
+  font-weight: 500;
+}
+
+.estado,
+.teste {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-family: var(--mono);
+  font-size: 0.85rem;
+}
+
+.numero {
+  font-family: var(--mono);
+  font-size: 2rem;
+  min-width: 1.5ch;
+}
+
+.suave {
+  color: var(--suave);
+}
+
+.barra {
+  flex: 1;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--borda);
+  overflow: hidden;
+}
+
+.barra span {
+  display: block;
+  height: 100%;
+  background: var(--texto);
+  transition: width 0.08s linear;
+}
+
+.teste[data-fechada="true"] .barra span {
+  background: var(--destaque);
+}
+
+.aviso {
+  color: #fde68a;
+  font-size: 0.85rem;
+}
+
+.botoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.raiz button {
+  font: inherit;
+  font-size: 0.85rem;
+  cursor: pointer;
+  border: 1px solid var(--borda-forte);
+  background: transparent;
+  color: var(--texto);
+  border-radius: 999px;
+  padding: 7px 14px;
+}
+
+.raiz .primario {
+  background: var(--texto);
+  color: var(--fundo);
+  border-color: var(--texto);
+}

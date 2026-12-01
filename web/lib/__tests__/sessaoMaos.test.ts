@@ -99,6 +99,29 @@ describe("processarDeteccao", () => {
     expect(s.maos[0].pega[0]).toBeCloseTo(base.maos[0].pega[0]);
   });
 
+  it("pinça geométrica: reconhecida já na primeira leitura (sem esperar o filtro)", () => {
+    const s = novaSessao(MAPEAMENTO_PC);
+    for (let i = 0; i < 5; i++) processarDeteccao(s, deteccao(i * 50, [{ lado: "Right", pontos: ABERTA() }]), REGRA);
+    expect(s.maos[0].gesto).toBe("ABERTA");
+    processarDeteccao(s, deteccao(300, [{ lado: "Right", pontos: maoSintetica({ esticados: [true, true, true, true], pinca: true }) }]), REGRA);
+    expect(s.maos[0].gesto).toBe("PINCA");
+    expect(s.maos[0].forcaPinca).toBe(1);
+  });
+
+  it("o modelo dizendo 'pinça' com os dedos afastados não vira pinça", () => {
+    const s = novaSessao(MAPEAMENTO_PC);
+    const classificaPinca = { fonte: "regra" as const, modelo: null, classificar: () => ({ gesto: "PINCA" as const, confianca: 1 }) };
+    for (let i = 0; i < 5; i++) processarDeteccao(s, deteccao(i * 50, [{ lado: "Right", pontos: ABERTA() }]), classificaPinca);
+    expect(s.maos[0].gesto).not.toBe("PINCA");
+  });
+
+  it("limiares calibrados valem para a sessão", () => {
+    const s = novaSessao(MAPEAMENTO_PC);
+    s.limiaresPinca = { fechar: 2, abrir: 3, relaxada: 4 }; // tudo conta como pinça
+    processarDeteccao(s, deteccao(0, [{ lado: "Right", pontos: ABERTA() }]), REGRA);
+    expect(s.maos[0].gesto).toBe("PINCA");
+  });
+
   it("mão que some é removida e libera filtros", () => {
     const s = novaSessao(MAPEAMENTO_PC);
     processarDeteccao(s, deteccao(0, [{ lado: "Right", pontos: ABERTA() }]), REGRA);

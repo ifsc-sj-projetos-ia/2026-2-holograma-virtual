@@ -1,5 +1,6 @@
 import { raioDaMao, raioDoOmbro, suavizarRaio, type Raio } from "./apontar";
 import type { Classificador } from "./classificador";
+import { DetectorPinca, lerLimiares, razaoPinca, type LimiaresPinca } from "./pinca";
 import { FiltroGesto } from "./estabilidade";
 import { LIMITES_PADRAO, type Limites } from "./fisica";
 import { Interacao, PRIMITIVOS, type DefinicaoObjeto, type MaoEntrada } from "./interacao";
@@ -17,6 +18,10 @@ export interface MaoVisivel {
   pega: V3;            // ponto de pegada no mundo (palma ou pinça)
   gesto: Gesto;
   confianca: number;
+  /** Força da pinça geométrica (0 = dedos afastados, 1 = pinça fechada). */
+  forcaPinca: number;
+  /** Razão polegar–indicador / tamanho da mão (usada na calibragem). */
+  razaoPinca: number;
   segurando: string | null;
   alvo: string | null; // objeto livre ao alcance (é destacado na cena)
   /** Raio do olho pela ponta do indicador (o laser de apontar). */
@@ -36,6 +41,9 @@ export interface SessaoMaos {
   interacao: Interacao;
   maos: MaoVisivel[];
   filtros: Map<string, FiltroGesto>;
+  /** Pinça geométrica de cada mão (com histerese) e os limiares (padrão ou calibrados). */
+  pincas: Map<string, DetectorPinca>;
+  limiaresPinca: LimiaresPinca;
   suavizadores: Map<string, SuavizadorV3>;
   cfg: ConfigMapeamento;
   /** "principal" = direto (padrão, preferido no teste de uso); "worker" = fluido com predição. */
@@ -87,6 +95,8 @@ export function novaSessao(cfg: ConfigMapeamento, cena: CenaInicial = { objetos:
     interacao: new Interacao(cena.limites ?? LIMITES_PADRAO, cena.objetos, cena.gravidade ?? 1),
     maos: [],
     filtros: new Map(),
+    pincas: new Map(),
+    limiaresPinca: lerLimiares(), // calibragem salva neste aparelho (ou o padrão)
     suavizadores: new Map(),
     cfg: { ...cfg },
     modo: "principal",
@@ -122,7 +132,15 @@ export function processarDeteccao(s: SessaoMaos, r: ResultadoDeteccao, classific
     // Direto: 3 de 5 leituras. Fluido (detecção mais espaçada): 2 de 3.
     const filtro = s.filtros.get(id) ?? (s.modo === "principal" ? new FiltroGesto(5, 3) : new FiltroGesto(3, 2));
     s.filtros.set(id, filtro);
-    const gesto = filtro.atualizar(bruto.gesto);
+    const classificado = filtro.atualizar(bruto.gesto);
+
+    // Pinça GEOMÉTRICA (lib/pinca.ts): imediata e independente do modelo. Ela decide a
+    // pinça; o modelo continua decidindo punho, mão aberta e apontar.
+    const detector = s.pincas.get(id) ?? new DetectorPinca();
+    detector.limiares = s.limiaresPinca;
+    s.pincas.set(id, detector);
+    const pincando = detector.atualizar(razaoPinca(pts, forma, aspecto));
+    const gesto: Gesto = classificado === "PUNHO" ? "PUNHO" : pincando ? "PINCA" : classificado === "PINCA" ? "OUTRO" : classificado;
 
     // Opcional: suaviza o centro da palma e desloca a mão inteira junto.
     const z = profundidade(pts, aspecto, cfg);
@@ -185,6 +203,8 @@ export function processarDeteccao(s: SessaoMaos, r: ResultadoDeteccao, classific
       id,
       gesto,
       confianca: bruto.confianca,
+      forcaPinca: detector.forca,
+      razaoPinca: detector.razao,
       segurando: null,
       alvo: null,
       raio,
@@ -197,6 +217,7 @@ export function processarDeteccao(s: SessaoMaos, r: ResultadoDeteccao, classific
     });
   });
   for (const id of [...s.filtros.keys()]) if (!usados.has(id)) s.filtros.delete(id);
+  for (const id of [...s.pincas.keys()]) if (!usados.has(id)) s.pincas.delete(id);
   for (const id of [...s.suavizadores.keys()]) if (!usados.has(id)) s.suavizadores.delete(id);
   for (const id of [...s.raios.keys()]) if (!usados.has(id)) s.raios.delete(id);
 
