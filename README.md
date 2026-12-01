@@ -8,9 +8,9 @@
 Segure, gire, arremesse e redimensione objetos 3D **com as próprias mãos**: no **celular**, em realidade aumentada ou virtual (com ou sem Cardboard), ou na **webcam** do computador. Um classificador treinado reconhece o gesto da mão a partir dos 21 pontos detectados pelo MediaPipe — tudo no navegador, sem enviar imagens a servidores.
 
 <p align="center">
-  <img src="docs/img/demo_planetas.gif" alt="Sistema Solar: planetas texturizados girando; o laser da mão mira Saturno, Júpiter e o Sol e, em cada um, abre um cartão com o nome e uma curiosidade" width="720">
+  <img src="docs/img/demo_laser_info.gif" alt="Modo Celular em VR: o laser da mão mira o troféu, um anel de progresso aparece e abre o cartão com o nome e a dica; depois a mão pega o caminhão de longe" width="720">
   <br>
-  <sub>Sistema Solar: o laser da mão mira um planeta e, parado sobre ele por 1 s, abre um cartão com uma curiosidade (lida em voz alta).</sub>
+  <sub>Modo Celular (fundo VR), gravado no aparelho: o laser da mão mira um objeto e, parado sobre ele, abre o cartão de informação; pinçar pega o objeto, mesmo de longe.</sub>
 </p>
 
 <p align="center">
@@ -61,15 +61,24 @@ O problema de IA é **classificar o gesto da mão** (`ABERTA`, `PUNHO`, `PINCA`,
 | passar a mão rápido por um objeto | empurra (devagar, a mão atravessa para poder pegar) |
 | as duas mãos apontando para o vazio por 3 s | reinicia a cena |
 
-<p align="center">
-  <img src="docs/img/demo_laser_info.gif" alt="Modo Celular em VR: o laser da mão mira o troféu, um anel de progresso aparece e abre o cartão; depois a mão pega o caminhão de longe" width="640">
-  <br>
-  <sub>Modo Celular (fundo VR): mirar abre o cartão; pinçar pega o objeto, mesmo de longe.</sub>
-</p>
-
 A **pinça** é medida pela geometria (distância polegar–indicador ÷ tamanho da mão, com histerese) e pode ser **calibrada** por pessoa; o modelo treinado decide punho, mão aberta e apontar.
 
-**Impacto prático:** realidade aumentada acessível para ensino (ver peças, frutas e animais em 3D), museus e demonstrações, sem hardware caro e **sem enviar imagens a servidores**.
+**Impacto prático:** realidade aumentada acessível para ensino, museus e demonstrações, sem hardware caro e **sem enviar imagens a servidores**.
+
+### Por que isso importa: aprender com as mãos
+
+<table>
+<tr>
+<td width="50%" align="center"><img src="docs/img/demo_planetas.gif" alt="Sistema Solar: planetas girando; o laser da mão mira Saturno, Júpiter e o Sol e abre um cartão com uma curiosidade em cada um" width="100%"></td>
+<td width="50%" align="center"><img src="docs/img/demo_oficina.gif" alt="Oficina: duas mãos em pinça afastam e o redutor de engrenagens se abre; depois a mão aponta a coroa e o pinhão e abre o cartão com a função de cada peça" width="100%"></td>
+</tr>
+<tr>
+<td><b>Educação.</b> Manipular o que se estuda (aprendizagem ativa) costuma prender mais a atenção do que só olhar uma imagem. Aqui a criança segura um planeta, giram, comparam tamanhos e, ao mirar, ouvem uma curiosidade em voz alta — o mesmo vale para frutas e animais. Basta um celular e um Cardboard de papelão, ou a webcam da escola, sem instalar nada.</td>
+<td><b>Engenharia.</b> Um conjunto mecânico fechado esconde o que importa. Com as duas mãos, o redutor se <b>abre em vista explodida</b>: dá para ver cada peça por dentro, como elas se encaixam e, apontando, a função de cada uma (por que a coroa gira mais devagar e com mais força). Sem desmontar uma peça real nem usar um software de CAD.</td>
+</tr>
+</table>
+
+O objetivo não é substituir a aula, o professor ou a peça real, e sim dar um **primeiro contato concreto e barato** com algo que normalmente só se vê em foto ou em desenho. As limitações e os cuidados (crianças, segurança, privacidade) estão em [docs/03_etica_limitacoes.md](docs/03_etica_limitacoes.md).
 
 ## Como funciona
 

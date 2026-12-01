@@ -1,5 +1,21 @@
 # 3. Análise Ética e Limitações
 
+## Motivação e benefício pretendido
+
+O projeto existe para que **ver e manipular objetos 3D com as mãos** deixe de depender de óculos caros. Dois públicos guiam as escolhas:
+
+- **Educação (aprendizagem):** manipular o que se estuda — segurar um planeta, girar uma fruta, comparar animais — tende a engajar mais que olhar uma imagem. Ao mirar um objeto, o app mostra e lê em voz alta uma curiosidade curta. O custo é o de um celular comum e um Cardboard de papelão, ou a webcam da escola, sem instalar nada.
+- **Engenharia:** conjuntos mecânicos escondem o que importa. Na Oficina, as duas mãos **abrem o conjunto em vista explodida** e apontar cada peça mostra a sua função; dá para entender como as peças se encaixam (por exemplo, por que a coroa gira mais devagar e com mais força) sem desmontar uma peça real nem ter um software de CAD.
+
+O benefício é um **primeiro contato concreto e barato**, não um substituto da aula, do professor, do laboratório ou da documentação técnica. As seções abaixo tratam dos riscos que esse uso traz.
+
+### Cuidados específicos desses públicos
+
+- **Conteúdo correto:** as curiosidades foram escritas para crianças e conferidas; o que é simplificação é dito na tela (no Sistema Solar, "os tamanhos não estão em escala"). Um erro de conteúdo num app educativo vira um erro aprendido, então o texto fica em dados versionados (`web/lib/catalogo.ts`), fáceis de revisar.
+- **Crianças:** uso curto e com supervisão; sem coleta de dados de menores sem o consentimento dos responsáveis (a página de coleta pede ID anônimo e consentimento, mas não verifica idade — por isso a coleta deve ser feita por um adulto responsável).
+- **Acessibilidade:** quem tem mobilidade reduzida nas mãos ou nos dedos pode não conseguir fazer a pinça ou abrir o conjunto. A calibragem da pinça reduz o problema, mas não o elimina; a mira por tempo (sem gesto) ajuda, e alternativas como botões continuam necessárias em contexto de sala de aula.
+- **Engenharia:** o redutor é um **modelo didático simplificado**, sem medidas, tolerâncias ou materiais reais. Não deve ser usado como referência para fabricação, montagem ou manutenção.
+
 ## Vieses dos dados
 
 - **Mudança de domínio:** a HaGRIDv2 tem fotos de câmera frontal, a distância, com a palma voltada para a câmera. O app usa câmera traseira, em primeira pessoa e de perto. Um modelo treinado só com a HaGRID pode funcionar mal no uso real. Medido no E2: o F1 cai de 0,988 para 0,76 na webcam do PC, e a pinça é a mais afetada.
@@ -15,18 +31,17 @@
 
 ## Segurança e saúde
 
-- **Cardboard tapa a visão periférica:** usar sentado ou em área livre, nunca andando. O app mostra esse aviso na tela de entrada do modo Cardboard, junto com o lembrete de pausas.
+- **Cardboard tapa a visão periférica:** no modo Celular dá para caminhar até os objetos, então só fazer isso em área livre e devagar. O app mostra esse aviso na tela de entrada, junto com o lembrete de pausas.
 - **Enjoo de movimento (cybersickness)** é comum em VR de celular, sobretudo com latência alta. Recomendar sessões curtas, e manter a opção de usar sem a tela dividida.
 - **Fadiga do braço ("gorilla arm"):** manter a mão erguida cansa. A demo deve ser curta.
 - Crianças pequenas não devem usar óculos de VR por muito tempo. Seguir as recomendações do fabricante do Cardboard.
 
 ## Limitações técnicas
 
-- **Profundidade aproximada:** com uma única câmera, a distância da mão é estimada pelo tamanho aparente dela.
-- **Sem mapeamento do ambiente:** os objetos ficam fixos em relação à direção do olhar (3 graus de liberdade), não presos a uma mesa real.
-- **Câmera mono:** os dois olhos veem o mesmo vídeo de fundo. Só os objetos 3D têm efeito estéreo.
-- **Só Android**, e de preferência com Cardboard que **não tampe a câmera traseira**.
-- **Uma mão por vez** e 5 gestos.
+- **Profundidade estimada:** com uma única câmera, a distância da mão vem da comparação entre o tamanho dela na imagem e a forma real estimada pelo MediaPipe; mãos muito menores que a de um adulto precisam da opção "mão de criança".
+- **AR 6DoF só com ARCore:** no modo Celular os objetos ficam presos ao mundo real (WebXR + ARCore), mas isso exige um Android compatível e o Chrome; sem ARCore, o modo simples usa só o giroscópio (3 graus de liberdade). O ARCore roda a 30 fps e pode "pular" quando perde o rastreamento.
+- **Câmera mono:** os dois olhos veem a mesma imagem de fundo. Só os objetos 3D têm efeito estéreo.
+- **Duas mãos e 5 gestos**; a pinça é geométrica e calibrável, os demais gestos vêm do modelo treinado (avaliado com uma pessoa só na coleta própria).
 
 ## Usos não recomendados
 
