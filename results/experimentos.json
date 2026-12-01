@@ -69,5 +69,21 @@
       }
     ]
   },
-  "coleta_propria": "sem dados em data/landmarks/propria_*.csv (E2–E4 pulados)"
+  "coleta_propria": {
+    "pessoas": 1,
+    "amostras": 3219,
+    "E2_pc": {
+      "acuracia": 0.5933519726623175,
+      "f1_macro": 0.6414854297340924,
+      "f1_por_gesto": {
+        "ABERTA": 0.8980645161290323,
+        "PUNHO": 0.5102543068088597,
+        "PINCA": 0.5590321234876929,
+        "APONTAR": 0.8139223560910308,
+        "OUTRO": 0.42615384615384616
+      }
+    },
+    "E3_pc": "precisa de ≥ 2 pessoas",
+    "E4_pc": "precisa de ≥ 2 pessoas"
+  }
 }
