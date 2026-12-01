@@ -303,3 +303,42 @@
   border-radius: 8px;
   padding: 6px 8px;
 }
+
+/* Aviso de retrato: o modo Celular é na horizontal. Fica escondido em paisagem. */
+.gire {
+  display: none;
+}
+
+@media (orientation: portrait) {
+  .gire {
+    position: absolute;
+    inset: 0;
+    z-index: 20;
+    display: grid;
+    place-content: center;
+    justify-items: center;
+    gap: 16px;
+    padding: 24px;
+    text-align: center;
+    background: rgb(0 0 0 / 0.92);
+    pointer-events: auto;
+    font-family: var(--mono);
+  }
+
+  .gire span {
+    font-size: 3.5rem;
+    line-height: 1;
+    animation: girar 2s ease-in-out infinite;
+  }
+
+  @keyframes girar {
+    0%,
+    30% {
+      transform: rotate(0deg);
+    }
+    70%,
+    100% {
+      transform: rotate(90deg);
+    }
+  }
+}

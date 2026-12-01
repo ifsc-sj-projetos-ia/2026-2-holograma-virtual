@@ -7,6 +7,7 @@ import type * as THREE from "three";
 
 import { CENARIOS } from "@/lib/catalogo";
 import { MAPEAMENTO_CARDBOARD } from "@/lib/mapeamento";
+import { travarHorizontal } from "@/lib/imersivo";
 import { PASSO_ALTURA } from "@/lib/palcoAR";
 import { novaSessao, type SessaoMaos } from "@/lib/sessaoMaos";
 import Cenario from "../cena/Cenario";
@@ -28,7 +29,7 @@ import styles from "./CenaAR.module.css";
 type Suporte = "verificando" | "sim" | "nao";
 
 /** Marca de versão no painel de diagnóstico (confirma que o celular não está com uma versão em cache). */
-const VERSAO = "ar-7";
+const VERSAO = "ar-8";
 
 /**
  * Modo Celular (WebXR + ARCore, 6DoF): os objetos ficam presos a uma mesa no mundo real e
@@ -136,6 +137,7 @@ export default function CenaAR() {
         controleRef.current.status = "procurando";
         gl.xr.setReferenceSpaceType(controleRef.current.temChao ? "local-floor" : "local");
         await gl.xr.setSession(sessao);
+        void travarHorizontal(); // o modo Celular é sempre na horizontal (com ou sem Cardboard)
         sessaoXR.current = sessao;
         setEmSessao(true);
         sessao.addEventListener("end", () => {
@@ -215,6 +217,14 @@ export default function CenaAR() {
               →
             </span>
           ))}
+        {/* Só aparece em retrato (CSS): se o aparelho não deixou travar na horizontal. */}
+        {emSessao && (
+          <div className={styles.gire} role="status">
+            <span aria-hidden>↻</span>
+            <p>Gire o celular para a horizontal</p>
+            <button onClick={() => void travarHorizontal()}>Travar na horizontal</button>
+          </div>
+        )}
         {emSessao && !painel && (
           <button className={styles.engrenagem} onClick={() => setPainel(true)} aria-label="Configurações">
             ···

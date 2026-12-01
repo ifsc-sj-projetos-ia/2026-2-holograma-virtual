@@ -28,6 +28,16 @@ export function entrarModoImersivo(): Promise<boolean> {
     .catch(() => false); // iPhone não trava a orientação: o aviso "gire o celular" cobre o caso
 }
 
+/**
+ * Trava a tela na horizontal. Só funciona com a página em tela cheia — numa sessão AR com
+ * interface sobreposta (dom-overlay) o Chrome do Android já está em tela cheia. Nunca rejeita.
+ */
+export function travarHorizontal(): Promise<boolean> {
+  const orientacao = screen.orientation as OrientacaoTravavel | undefined;
+  if (!orientacao?.lock) return Promise.resolve(false);
+  return orientacao.lock("landscape").then(() => true).catch(() => false);
+}
+
 /** Mantém a tela acesa (Wake Lock). Devolve uma função que libera. */
 export async function manterTelaLigada(): Promise<() => void> {
   try {
