@@ -21,7 +21,7 @@ import pandas as pd
 from .coleta import carregar_propria
 from .constantes import GESTOS, PASTA_RESULTADOS, SEMENTE
 from .normalizacao import features2d
-from .treino import carregar, criar, figura_confusao, metricas, montar, pontos
+from .treino import carregar, criar, figura_confusao, metricas, montar, montar_propria, pontos
 
 LIGACOES = [(0, 1), (1, 2), (2, 3), (3, 4), (0, 5), (5, 6), (6, 7), (7, 8), (5, 9), (9, 10), (10, 11), (11, 12),
             (9, 13), (13, 14), (14, 15), (15, 16), (13, 17), (0, 17), (17, 18), (18, 19), (19, 20)]
@@ -110,6 +110,32 @@ def ajuste_mlp(df: pd.DataFrame, n_max: int = 12000) -> dict:
 
 # ---------------------------------------------------------------- coleta própria
 
+def figura_e2_e4(y: np.ndarray, pred_e2: np.ndarray, pred_e4: np.ndarray, titulo: str, caminho: Path) -> None:
+    """Recall por gesto: só HaGRID (E2) × HaGRID + coleta própria de outro grupo (E4)."""
+    from sklearn.metrics import recall_score
+
+    plt = _plt()
+    rotulos = list(range(len(GESTOS)))
+    r2 = recall_score(y, pred_e2, labels=rotulos, average=None, zero_division=0)
+    r4 = recall_score(y, pred_e4, labels=rotulos, average=None, zero_division=0)
+    x = np.arange(len(GESTOS))
+    fig, ax = plt.subplots(figsize=(7, 3.6))
+    ax.bar(x - 0.2, r2, 0.4, label="E2: só HaGRID", color="#9ca3af")
+    ax.bar(x + 0.2, r4, 0.4, label="E4: HaGRID + coleta própria", color="#0e7490")
+    for xi, v in zip(x, r4):
+        ax.text(xi + 0.2, v + 0.01, f"{v:.2f}", ha="center", fontsize=8)
+    ax.set_xticks(x, GESTOS)
+    ax.set_ylim(0, 1.08)
+    ax.set_ylabel("acerto (recall)")
+    ax.set_title(titulo)
+    ax.legend(loc="lower left", fontsize=8)
+    for lado in ("top", "right"):
+        ax.spines[lado].set_visible(False)
+    fig.tight_layout()
+    fig.savefig(caminho, dpi=130)
+    plt.close(fig)
+
+
 def experimentos_proprios(hagrid: pd.DataFrame, propria: pd.DataFrame, pasta: Path) -> dict:
     """E2 (HaGRID → própria, por domínio), E3 (só própria, por pessoa) e E4 (HaGRID + própria)."""
     from sklearn.model_selection import GroupKFold
@@ -119,39 +145,44 @@ def experimentos_proprios(hagrid: pd.DataFrame, propria: pd.DataFrame, pasta: Pa
     X_h, y_h = montar(hagrid[hagrid["divisao"] == "train"], True, rng)
     modelo_h = criar("mlp").fit(X_h, y_h)
 
-    def xy(df):
-        X = features2d(pontos(df), df["largura"].to_numpy(float), df["altura"].to_numpy(float))
-        ok = ~np.isnan(X).any(axis=1)
-        return X[ok], df["gesto"].map(GESTOS.index).to_numpy()[ok], df["pessoa_id"].to_numpy()[ok]
-
     for dominio, grupo in propria.groupby("dominio"):
-        X, y, g = xy(grupo)
+        X, y = montar_propria(grupo, False, rng)
         pred = modelo_h.predict(X)
         res[f"E2_{dominio}"] = metricas(y, pred)
         figura_confusao(y, pred, f"E2 HaGRID → própria ({dominio})", pasta / f"e2_confusao_{dominio}.png")
-        n = len(np.unique(g))
-        if n < 2 and "sessao" in grupo:
+        coluna, res[f"validacao_{dominio}"] = "pessoa_id", "por pessoa"
+        if grupo["pessoa_id"].nunique() < 2 and "sessao" in grupo and grupo["sessao"].nunique() >= 2:
             # Uma pessoa só: valida por sessão (treina numa gravação, testa noutra). Mede
             # personalização para essa pessoa, não generalização para pessoas novas.
-            g = xy(grupo.assign(pessoa_id=grupo["sessao"]))[2]
-            n = len(np.unique(g))
-            res[f"validacao_{dominio}"] = "por sessão (1 pessoa)" if n >= 2 else "por pessoa"
-        else:
-            res[f"validacao_{dominio}"] = "por pessoa"
-        if n >= 2:
-            p3, p4 = np.empty_like(y), np.empty_like(y)
-            for tr, te in GroupKFold(min(5, n)).split(X, y, g):
-                p3[te] = criar("mlp").fit(X[tr], y[tr]).predict(X[te])
-                p4[te] = criar("mlp").fit(np.vstack([X_h, X[tr]]), np.concatenate([y_h, y[tr]])).predict(X[te])
-            res[f"E3_{dominio}"] = metricas(y, p3)
-            res[f"E4_{dominio}"] = metricas(y, p4)
-            # E5 na coleta própria: centenas de quadros quase iguais por pessoa → aqui o
-            # vazamento da divisão aleatória aparece (na HaGRID cada pessoa tem ~1 mão).
-            from sklearn.model_selection import KFold, cross_val_predict
-            p5 = cross_val_predict(criar("mlp"), X, y, cv=KFold(5, shuffle=True, random_state=SEMENTE))
-            res[f"E5_{dominio}_aleatoria"] = metricas(y, p5)
-        else:
+            coluna, res[f"validacao_{dominio}"] = "sessao", "por sessão (1 pessoa)"
+        grupos = grupo[coluna].unique()
+        if len(grupos) < 2:
             res[f"E3_{dominio}"] = res[f"E4_{dominio}"] = "precisa de ≥ 2 pessoas ou sessões"
+            continue
+        # Mesmo procedimento do treino do app: o lado de treino da coleta própria recebe
+        # aumento de dados; o lado de teste, não.
+        ys, p2, p3, p4, por_teste = [], [], [], [], {}
+        for _, te in GroupKFold(min(5, len(grupos))).split(grupos, groups=grupos):
+            no_teste = grupo[coluna].isin(grupos[te])
+            X_tr, y_tr = montar_propria(grupo[~no_teste], True, rng)
+            X_te, y_te = montar_propria(grupo[no_teste], False, rng)
+            a2 = modelo_h.predict(X_te)
+            a3 = criar("mlp").fit(X_tr, y_tr).predict(X_te)
+            a4 = criar("mlp").fit(np.vstack([X_h, X_tr]), np.concatenate([y_h, y_tr])).predict(X_te)
+            por_teste[", ".join(sorted(grupos[te]))] = {
+                e: round(metricas(y_te, a)["f1_macro"], 3) for e, a in (("E2", a2), ("E3", a3), ("E4", a4))}
+            ys.append(y_te); p2.append(a2); p3.append(a3); p4.append(a4)
+        y_cv, p2, p3, p4 = (np.concatenate(v) for v in (ys, p2, p3, p4))
+        res[f"E3_{dominio}"] = metricas(y_cv, p3)
+        res[f"E4_{dominio}"] = metricas(y_cv, p4)
+        res[f"F1_por_grupo_de_teste_{dominio}"] = por_teste
+        figura_e2_e4(y_cv, p2, p4, f"Acerto por gesto na coleta própria ({dominio})",
+                     pasta / f"e2_e4_por_gesto_{dominio}.png")
+        # E5 na coleta própria: centenas de quadros quase iguais por pessoa → aqui o
+        # vazamento da divisão aleatória aparece (na HaGRID cada pessoa tem ~1 mão).
+        from sklearn.model_selection import KFold, cross_val_predict
+        p5 = cross_val_predict(criar("mlp"), X, y, cv=KFold(5, shuffle=True, random_state=SEMENTE))
+        res[f"E5_{dominio}_aleatoria"] = metricas(y, p5)
     return res
 
 
@@ -190,7 +221,7 @@ def main(argv: list[str] | None = None) -> int:
         print("• E2–E4 pulados: nenhum CSV da coleta própria ainda")
     else:
         resultados["coleta_propria"] = r = experimentos_proprios(df, propria, args.saida)
-        print("✓ E2–E4:", {k: (round(v["f1_macro"], 3) if isinstance(v, dict) else v) for k, v in r.items()})
+        print("✓ E2–E4:", {k: (round(v["f1_macro"], 3) if isinstance(v, dict) and "f1_macro" in v else v) for k, v in r.items()})
 
     (args.saida / "experimentos.json").write_text(json.dumps(resultados, indent=2, ensure_ascii=False))
     print(f"-> {args.saida / 'experimentos.json'}")

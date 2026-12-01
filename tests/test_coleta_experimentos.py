@@ -79,6 +79,8 @@ def test_uma_pessoa_com_duas_sessoes_valida_por_sessao(tmp_path):
     assert res["pessoas"] == 1
     assert res["validacao_pc"] == "por sessão (1 pessoa)"
     assert res["E4_pc"]["f1_macro"] > 0.9
+    assert set(res["F1_por_grupo_de_teste_pc"]) == {"sessao_0", "sessao_1"}
+    assert (tmp_path / "e2_e4_por_gesto_pc.png").exists()
 
 
 def test_montar_propria_corrige_proporcao_e_aumenta(tmp_path):
