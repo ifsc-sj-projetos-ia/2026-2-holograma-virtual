@@ -4,7 +4,9 @@
 ![Licença MIT](https://img.shields.io/badge/c%C3%B3digo-MIT-green)
 ![Dados CC BY-SA](https://img.shields.io/badge/dados-CC%20BY--SA%204.0-blue)
 
-Segure, gire, arremesse e redimensione objetos 3D **com as próprias mãos**, usando só uma webcam ou um celular num **Cardboard**. Um classificador treinado reconhece o gesto da mão a partir dos 21 pontos detectados pelo MediaPipe, tudo rodando no navegador.
+Segure, gire, arremesse e redimensione objetos 3D **com as próprias mãos**: no **celular**, em realidade aumentada ou virtual (com ou sem Cardboard), ou na **webcam** do computador. Um classificador treinado reconhece o gesto da mão a partir dos 21 pontos detectados pelo MediaPipe, tudo rodando no navegador.
+
+**Demo:** <https://holograma-virtual.nicolasarthur.dev> · **Slides:** <https://claude.ai/artifact/KU682vUwe8CTiY7ScqgHgj> (exportáveis em PDF/.pptx) · **Roteiro:** [docs/06_apresentacao.md](docs/06_apresentacao.md)
 
 > Projeto da disciplina **ICD — Introdução à Ciência de Dados**, ADS, IFSC Campus São José, 2026-2.
 
@@ -12,9 +14,12 @@ Segure, gire, arremesse e redimensione objetos 3D **com as próprias mãos**, us
 
 | Modo | Rota | O que é |
 |---|---|---|
-| 📱 Cardboard | `/cardboard` | Realidade aumentada no celular: câmera traseira ao fundo, tela dividida, giroscópio, zoom/0,6x |
-| 🖥️ PC | `/pc` | Webcam do computador e uma sala virtual escura; cenários "objetos 3D" e "piscina de bolinhas" |
-| 🧪 Coleta | `/coleta` | Grava gestos rotulados (só coordenadas) e exporta CSV para avaliar o modelo |
+| Celular | `/ar` | WebXR + ARCore (6DoF): os objetos ficam presos a uma mesa no mundo real e dá para caminhar até eles. Fundo **AR** (câmera) ou **VR** (ambiente virtual); com ou sem **Cardboard** (tela dividida). A mão 3D é projetada pela câmera real, em metros |
+| Computador | `/pc` | Webcam e uma sala virtual escura |
+| Coleta | `/coleta` | Grava gestos rotulados (só coordenadas), no computador ou no celular, e exporta CSV para treinar e avaliar o modelo |
+| Modo simples | `/cardboard` | Celulares sem ARCore: só giroscópio (3DoF) |
+
+**Cenários:** Sistema Solar, Pomar e Fazenda (educação infantil, com informações faladas), Oficina (engenharia: um redutor de engrenagens com vista explodida), Objetos 3D e Piscina de bolinhas.
 
 ## Problema e motivação
 
@@ -24,11 +29,15 @@ O problema de IA é **classificar o gesto da mão** (`ABERTA`, `PUNHO`, `PINCA`,
 
 | Gesto | Ação |
 |---|---|
-| ✊ punho ou 🤏 pinça perto de um objeto | segura (o objeto segue a mão e gira com ela: no plano da tela e "como uma maçaneta") |
+| mão livre | um **laser** sai da mão (como nas mãos do Meta Quest) e mira o objeto; apontando (☝️), ele "gruda" no objeto mais próximo |
+| punho ou pinça perto de um objeto — ou com ele na mira | segura (de longe, o objeto vem até a mão); ele segue a mão e gira com ela |
 | abrir a mão em movimento | arremessa (a velocidade da mão vira a do objeto) |
-| 🤏 com as duas mãos e afastar/aproximar | redimensiona (0,3x–3x) |
-| passar a mão rápido por um objeto | empurra (as pontas dos dedos e a palma colidem; devagar, a mão atravessa para poder pegar) |
-| ☝️ parado por 2 s | reinicia a cena |
+| mirar um objeto por 1 s (ou apontar por 0,4 s) | mostra o nome e uma curiosidade num cartão 3D, lidos em voz alta |
+| duas pinças (ou duas mãos abertas, na Oficina) afastando/aproximando | redimensiona (0,3x–3x) ou abre/remonta o conjunto (vista explodida) |
+| passar a mão rápido por um objeto | empurra (devagar, a mão atravessa para poder pegar) |
+| as duas mãos apontando para o vazio por 3 s | reinicia a cena |
+
+A **pinça** é medida pela geometria (distância polegar–indicador ÷ tamanho da mão, com histerese) e pode ser **calibrada** por pessoa; o modelo treinado decide punho, mão aberta e apontar.
 
 **Impacto prático:** realidade aumentada acessível para ensino (ver peças, frutas e animais em 3D), museus e demonstrações, sem hardware caro e **sem enviar imagens a servidores**.
 
@@ -71,7 +80,7 @@ O MediaPipe faz a parte de visão (onde estão os dedos). O **nosso modelo** dec
 
 ### Coleta própria (página `/coleta`)
 
-Grava o gesto de voluntários com ID anônimo e consentimento, **só as coordenadas da mão**, no PC (webcam) e no Cardboard (câmera traseira, primeira pessoa). Serve para medir a mudança de domínio (experimentos E2–E4). Protocolo em [data/README.md](data/README.md).
+Grava o gesto de voluntários com ID anônimo e consentimento, **só as coordenadas da mão**, no computador (webcam) e no celular (câmera traseira, primeira pessoa). Serve para medir a mudança de domínio (experimentos E2–E4). Protocolo em [data/README.md](data/README.md).
 
 **Até agora:** 21.580 quadros de **1 pessoa** (p01), com as duas mãos e os 5 gestos:
 - 13.163 na **webcam do PC**, em 2 sessões;
@@ -129,7 +138,7 @@ Com uma pessoa só, a validação é **por sessão**: treina numa gravação e t
 - **Poucos dados do domínio certo resolvem muito:** com uma sessão da própria pessoa, `PINCA` vai para 90% e o F1 para 0,91. Combinar as duas fontes (E4) é melhor que usar só uma.
 - **Os dois sentidos diferem:** treinar na 1ª sessão e testar na 2ª dá 0,95; o inverso dá 0,79. A 1ª sessão é quase toda `PINCA` e tem pouco `OUTRO`, então ensina pouco sobre as outras classes.
 - **Vazamento (E5):** a divisão aleatória dá **0,995**, porque quadros quase iguais da mesma gravação caem no treino e no teste. A divisão por sessão dá 0,87–0,91. É o motivo de nunca dividir quadros ao acaso.
-- **Limite:** isso mede **personalização** (a mesma pessoa, a mesma webcam), não generalização. Para pessoas novas e para o Cardboard, faltam voluntários; com ≥ 2 pessoas o código passa sozinho a validar por pessoa.
+- **Limite:** isso mede **personalização** (a mesma pessoa, a mesma webcam), não generalização. Para pessoas novas faltam voluntários; com ≥ 2 pessoas o código passa sozinho a validar por pessoa.
 
 ### E2–E4 no celular (câmera traseira, primeira pessoa)
 
@@ -183,12 +192,13 @@ python -m holograma.treino --incluir-propria   # treina com HaGRID + coleta pró
 cd web
 npm install       # também copia o runtime do MediaPipe para public/
 npm run dev       # http://localhost:3000
-npm test          # 73 testes: gestos, interação, física, coleta, giroscópio e paridade com o Python
+npm test          # 122 testes: gestos, pinça, laser, interação, física, AR (mão em metros), coleta e paridade com o Python
 ```
 
-- **PC:** abra `/pc`, escolha a webcam e clique em **Iniciar câmera**.
-- **Celular (Cardboard):** a câmera exige **HTTPS**. O jeito mais simples é publicar na **Vercel**: importe o repositório, defina o *Root Directory* como `web` e mantenha o restante padrão. Abra `/cardboard` no Chrome do Android, toque em **Entrar no Cardboard** e encaixe no óculos, com o papelão recortado na frente da câmera traseira. Toque na tela para ver as configurações (câmera, zoom, tela dividida, recentralizar).
-- **Coleta:** abra `/coleta`, preencha o ID anônimo, marque o consentimento, grave cada gesto e baixe o CSV para `data/landmarks/`.
+- **Computador:** abra `/pc`, escolha a webcam e clique em **Iniciar câmera**. "calibrar pinça" no painel ajusta a pinça à sua mão.
+- **Celular:** precisa de **HTTPS** e de um Android com **ARCore** e Chrome. A versão publicada está em <https://holograma-virtual.nicolasarthur.dev> (Vercel, *Root Directory* `web`). Abra **Celular**, escolha o fundo (AR/VR) e se vai usar Cardboard, toque em **Entrar** e deixe a **rotação automática** ligada. O menu `···` (embaixo) tem cenário, altura da mesa, "trazer para a frente", voz e calibrar pinça.
+- **Testar o AR no PC (desenvolvimento):** `npm run dev` e abra `/ar?emular=1` — um celular emulado (IWER) substitui o WebXR; o mesmo `?emular=1` em `/pc` expõe `window.__holograma` para injetar mãos sintéticas.
+- **Coleta:** abra `/coleta`, escolha computador ou celular, preencha o ID anônimo, marque o consentimento, grave cada gesto e baixe o CSV (um arquivo por sessão) para `data/landmarks/`; depois `python -m holograma.treino --incluir-propria`.
 
 ## Estrutura
 
@@ -217,4 +227,4 @@ npm test          # 73 testes: gestos, interação, física, coleta, giroscópio
 
 - **Código:** [MIT](LICENSE).
 - **Dados derivados da HaGRIDv2** (`data/landmarks/hagrid_gestos.csv`): CC BY-SA 4.0, com atribuição aos autores da HaGRID (ver [data/README.md](data/README.md)).
-- **Modelos 3D:** Kenney (CC0). **Detecção de mãos:** Google MediaPipe (Apache-2.0). Ver [web/CREDITOS.md](web/CREDITOS.md).
+- **Modelos 3D:** Kenney (CC0). **Texturas dos planetas:** Solar System Scope (CC BY 4.0). **Fonte 3D:** Geist (OFL). **Detecção de mãos:** Google MediaPipe (Apache-2.0). Ver [web/CREDITOS.md](web/CREDITOS.md).
