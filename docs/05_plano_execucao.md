@@ -12,7 +12,7 @@ Segue o cronograma da especificação (4 semanas). ✅ feito · 👤 depende de 
 - ✅ Normalização 2D em Python e TypeScript, com teste de paridade.
 - ✅ CSV balanceado da HaGRID: 40.456 mãos de 11.343 pessoas.
 - ✅ Baseline por regras (F1 0,763) e análise exploratória no notebook (contagens, demografia, esqueletos, PCA).
-- ✅ E5 na HaGRID (aleatória 0,984 × por pessoa 0,983). Na coleta própria, o código já está pronto.
+- ✅ E5 na HaGRID (aleatória 0,984 × por pessoa 0,983) e na coleta própria (aleatória 0,995 × por sessão 0,87–0,91: vazamento).
 
 ## Semana 3: Modelagem e experimentos
 - ✅ kNN, Random Forest e MLP. **E1: MLP com F1 0,988** em 2.081 pessoas novas.
@@ -35,8 +35,9 @@ Segue o cronograma da especificação (4 semanas). ✅ feito · 👤 depende de 
   - **histerese** (só solta com mão aberta, com carência de 0,35 s se a detecção falhar);
   - **rotação em dois eixos** (plano da imagem e antebraço);
   - opção `--incluir-propria` no treino.
-- 👤 ⏳ **Coleta própria** com 4 a 6 voluntários (cerca de 2 min no PC e 2 min no Cardboard cada), **incluindo a mão vista de cima e girando**. Depois:
-  - `python -m holograma.experimentos` preenche E2–E4 e o E5;
+- ✅ **Coleta própria do autor:** 2 sessões na webcam do PC (13.163 quadros). E2 0,76 → E4 0,91 (validação por sessão); o modelo do app já é treinado com ela.
+- 👤 ⏳ **Coleta com outras pessoas** (3 a 5 voluntários, cerca de 3 min cada no PC e, se possível, no Cardboard), **incluindo a mão vista de cima e girando**. Depois:
+  - `python -m holograma.experimentos` passa a validar E3/E4 por pessoa (generalização);
   - `python -m holograma.treino --incluir-propria` gera o modelo final do app.
 
 ## Semana 4: Finalização e apresentação

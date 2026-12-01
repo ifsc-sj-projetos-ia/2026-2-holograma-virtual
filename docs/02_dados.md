@@ -75,7 +75,7 @@ O código vem do projeto anterior, onde já foi testado:
 | E1 | HaGRID | HaGRID (outras pessoas) | O modelo aprende os gestos? |
 | E2a | HaGRID | Coleta própria **PC** | Domínio próximo: quanto cai? |
 | E2b | HaGRID | Coleta própria **Cardboard** | Domínio distante: quanto cai? |
-| E3 | Coleta própria | Coleta própria (validação por pessoa) | Poucos dados do domínio certo bastam? |
+| E3 | Coleta própria | Coleta própria (por pessoa; com 1 pessoa, por sessão) | Poucos dados do domínio certo bastam? |
 | E4 | HaGRID + própria | Coleta própria (por pessoa) | Combinar ajuda? |
 | E5 | Divisão aleatória × por pessoa | — | Mostrar o vazamento |
 
@@ -97,4 +97,11 @@ O código vem do projeto anterior, onde já foi testado:
   - há algum ruído (ex.: uma `ok` com a mão deformada);
   - `point` é o indicador apontando **para o lado**, com a mão girada. Ficou fora do mapeamento e poderia entrar em `APONTAR` para dar mais robustez à rotação (melhoria futura).
 
-**Coleta própria:** ainda não realizada (página `/coleta` pronta).
+**Coleta própria:** 13.163 quadros de 1 pessoa (p01), webcam do PC, 2 sessões (`propria_p01_pc.csv` e `propria_p01_pc_sessao2.csv`), as duas mãos.
+
+| Gesto | ABERTA | PUNHO | PINCA | APONTAR | OUTRO |
+|---|---|---|---|---|---|
+| Sessão 1 | 427 | 405 | 1.681 | 383 | 323 |
+| Sessão 2 | 2.523 | 2.556 | 2.530 | 1.607 | 728 |
+
+Com uma pessoa só, E3 e E4 validam **por sessão** em vez de por pessoa. Resultados no [README](../README.md#e2e4-coleta-própria-1-pessoa-2-sessões-webcam-do-pc): E2 0,76 → E4 0,91 (F1-macro); E5 aleatório 0,995 mostra o vazamento.

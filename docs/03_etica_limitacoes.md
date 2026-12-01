@@ -2,10 +2,10 @@
 
 ## Vieses dos dados
 
-- **Mudança de domínio:** a HaGRIDv2 tem fotos de câmera frontal, a distância, com a palma voltada para a câmera. O app usa câmera traseira, em primeira pessoa e de perto. Um modelo treinado só com a HaGRID pode funcionar mal no uso real. Isso será medido (experimento E2).
+- **Mudança de domínio:** a HaGRIDv2 tem fotos de câmera frontal, a distância, com a palma voltada para a câmera. O app usa câmera traseira, em primeira pessoa e de perto. Um modelo treinado só com a HaGRID pode funcionar mal no uso real. Medido no E2: o F1 cai de 0,988 para 0,76 na webcam do PC, e a pinça é a mais afetada.
 - **Diversidade de mãos:** os landmarks dependem do MediaPipe, cujo desempenho pode variar com o **tom de pele**, a **iluminação**, o tamanho da mão, anéis e tatuagens, e com **mãos com deficiência, amputação ou mobilidade reduzida**. Os metadados da HaGRID permitem medir o desempenho por grupo de etnia e idade estimados. Esses rótulos são automáticos e imprecisos, e serão tratados com cautela.
 - **Medido no E1:** a acurácia do MLP é parecida entre os grupos de etnia estimados (0,989–0,994), mas a base é desbalanceada: **86% das mãos do teste são de pessoas rotuladas como brancas**, e os grupos menores têm de 169 a 445 mãos. Os rótulos são estimativas automáticas da HaGRID, não autodeclarados.
-- **Coleta própria pequena:** poucas pessoas, provavelmente colegas de turma com perfil parecido. O resultado pode não valer para crianças, idosos ou outras populações.
+- **Coleta própria pequena:** por enquanto, uma pessoa só (o autor), então os ganhos medidos são de personalização. Depois, poucas pessoas, provavelmente colegas de turma com perfil parecido. O resultado pode não valer para crianças, idosos ou outras populações.
 
 ## Privacidade
 

@@ -36,16 +36,19 @@ Segue os tempos da especificação: pitch (2) + IA e dados (3) + demo (5) + resu
 - **Análise crítica:**
   - o modelo é robusto à proporção da imagem (0,984–0,989);
   - o ajuste de hiperparâmetros mostrou que um modelo 4× maior só ganharia 0,2 ponto percentual, então ficamos com o menor;
-  - na HaGRID não há vazamento, porque há só 1 mão por pessoa (mas na coleta própria vai haver).
+  - na HaGRID não há vazamento, porque há só 1 mão por pessoa.
+- **E2–E4 (coleta própria, 1 pessoa, 2 sessões na webcam):** o modelo da HaGRID cai para **0,76** (a pinça acerta só 54%). Treinando também com a outra sessão (E4, o modelo do app) sobe para **0,91**, e a pinça para 90%. Mostrar a figura por gesto.
+  - Vazamento visível: divisão aleatória dá 0,995, por sessão 0,87–0,91.
+  - Ressalva: é personalização (a mesma pessoa), não generalização.
 - **Viés:** 89% das mãos são de pessoas rotuladas como brancas. A acurácia é parecida entre os grupos, mas os grupos pequenos têm pouca amostra.
 - **Lição de engenharia:** *FPS alto não é tempo real.* O modo "fluido" a 60 FPS pareceu pior no teste de uso que o "direto" a cerca de 20 FPS. Para interação, a **latência** importa mais.
 - **Próximos passos:**
-  - coleta com voluntários para medir a mudança de domínio (E2–E4);
+  - coleta com outras pessoas e no Cardboard, para medir a generalização (E3/E4 por pessoa);
   - incluir `point` (apontar de lado) nos dados;
   - mais objetos 3D (frutas, animais, peças);
   - testes de usabilidade no celular.
 
 ## Perguntas prováveis
 - **"Por que não treinar uma CNN nas imagens?"** O MediaPipe já resolve a visão (dedos). Classificar 42 números é rápido (< 1 ms), funciona no celular e não exige baixar centenas de GB de imagens.
-- **"98,8% não é bom demais?"** É no espaço da HaGRID (câmera frontal). O E2 com a coleta própria mede o uso real. Esse número pode cair, e por isso a coleta existe.
+- **"98,8% não é bom demais?"** É no espaço da HaGRID (câmera frontal). No uso real, medido no E2 com a webcam, ele cai para 0,76. Por isso a coleta existe: com ela, o modelo do app chega a 0,91.
 - **"E a privacidade?"** Nenhuma imagem sai do aparelho. A coleta guarda só coordenadas, com ID anônimo e consentimento.

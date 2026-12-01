@@ -73,13 +73,15 @@ O MediaPipe faz a parte de visão (onde estão os dedos). O **nosso modelo** dec
 
 Grava o gesto de voluntários com ID anônimo e consentimento, **só as coordenadas da mão**, no PC (webcam) e no Cardboard (câmera traseira, primeira pessoa). Serve para medir a mudança de domínio (experimentos E2–E4). Protocolo em [data/README.md](data/README.md).
 
+**Até agora:** 13.163 quadros de **1 pessoa** (p01), em **2 sessões** de gravação na webcam do PC, com as duas mãos e os 5 gestos. Ainda não há dados de outras pessoas nem do Cardboard.
+
 ## Modelo e resultados
 
 **Features:** 42 coordenadas normalizadas. **Modelos:**
 - regras escritas à mão (baseline);
 - kNN;
 - Random Forest;
-- **MLP (64, 32)**, usado no app.
+- **MLP (64, 32)**, usado no app. O modelo do app é treinado com a HaGRID **mais** a coleta própria (`--incluir-propria`); no teste da HaGRID ele mantém F1 0,986.
 
 **Avaliação:** acurácia e F1-macro, sempre com **pessoas que não estavam no treino**. Tudo é reproduzível no [notebook](notebooks/holograma_colab.ipynb).
 
@@ -99,12 +101,31 @@ Grava o gesto de voluntários com ID anônimo e consentimento, **só as coordena
 - **O aprendizado importa:** as regras erram sobretudo `OUTRO` (F1 0,57) e `PUNHO` (0,69); o MLP passa de 0,97 em todos os gestos. O mais difícil é `APONTAR` (0,974).
 - **Proporção da imagem** (a HaGRID não informa o tamanho das fotos): F1 de **0,984 a 0,989** em 16:9, 9:16 e 4:3. O modelo é robusto.
 - **Ajuste de hiperparâmetros** (`GridSearchCV` + `GroupKFold` por pessoa): `(128, 64)` foi o melhor (0,9845), contra 0,9821 da `(64, 32)` do app. Mantivemos a menor: o ganho de 0,2 ponto percentual é da ordem da variação entre execuções, e o modelo menor é mais leve no celular.
-- **E5 (vazamento):** na HaGRID, a divisão aleatória e a por pessoa dão o mesmo resultado (0,984 × 0,983), porque cada pessoa tem em mediana **1 mão** na amostra. O efeito aparece na coleta própria, onde cada pessoa grava centenas de quadros quase iguais. Por isso o código já compara as duas divisões nesses dados.
+- **E5 (vazamento):** na HaGRID, a divisão aleatória e a por pessoa dão o mesmo resultado (0,984 × 0,983), porque cada pessoa tem em mediana **1 mão** na amostra. Na coleta própria o vazamento **aparece**: veja abaixo.
 - **Viés:** acurácia parecida entre os grupos de etnia estimados (0,989–0,994), mas com poucos exemplos fora do grupo majoritário (169–445 mãos).
-- **Limite deste resultado:** E1 é medido no espaço da HaGRID (câmera frontal, a distância). O número que vale para o uso real é o dos experimentos **E2–E4**, que dependem da coleta própria com voluntários (pendente).
+- **Limite deste resultado:** E1 é medido no espaço da HaGRID (câmera frontal, a distância). O número que vale para o uso real é o dos experimentos **E2–E4**, a seguir.
 - **O teste de uso confirmou o limite:** com a **mão vista de cima** ou **girando**, o reconhecimento piora. Duas medidas:
   - **na interação:** histerese ao segurar, para leituras incertas no meio do giro não derrubarem o objeto;
   - **nos dados:** gravar essas posições na `/coleta` e retreinar com `python -m holograma.treino --incluir-propria`, que é o experimento E4.
+
+### E2–E4: coleta própria (1 pessoa, 2 sessões, webcam do PC)
+
+Com uma pessoa só, a validação é **por sessão**: treina numa gravação e testa na outra, que o modelo nunca viu. Mesmo procedimento do treino do app: o lado de treino recebe aumento de dados; o de teste, não.
+
+| Experimento | Treino | F1 (média das 2 sessões) | Treina na 1ª → testa na 2ª |
+|---|---|---|---|
+| E2 | só HaGRID | 0,760 | 0,799 |
+| E3 | só a coleta própria | 0,870 | 0,908 |
+| **E4 (app)** | **HaGRID + coleta própria** | **0,912** | **0,954** |
+| E5 | coleta própria, divisão **aleatória** | 0,995 (inflado) | — |
+
+![Acerto por gesto: E2 × E4](results/e2_e4_por_gesto_pc.png)
+
+- **Mudança de domínio confirmada:** o modelo da HaGRID cai de 0,988 para 0,76 na webcam. O pior gesto é `PINCA`: só 54% de acerto, confundida com `PUNHO` e `OUTRO`.
+- **Poucos dados do domínio certo resolvem muito:** com uma sessão da própria pessoa, `PINCA` vai para 90% e o F1 para 0,91. Combinar as duas fontes (E4) é melhor que usar só uma.
+- **Os dois sentidos diferem:** treinar na 1ª sessão e testar na 2ª dá 0,95; o inverso dá 0,79. A 1ª sessão é quase toda `PINCA` e tem pouco `OUTRO`, então ensina pouco sobre as outras classes.
+- **Vazamento (E5):** a divisão aleatória dá **0,995**, porque quadros quase iguais da mesma gravação caem no treino e no teste. A divisão por sessão dá 0,87–0,91. É o motivo de nunca dividir quadros ao acaso.
+- **Limite:** isso mede **personalização** (a mesma pessoa, a mesma webcam), não generalização. Para pessoas novas e para o Cardboard, faltam voluntários; com ≥ 2 pessoas o código passa sozinho a validar por pessoa.
 
 ### Desempenho no navegador (notebook de desenvolvimento, Chrome, GPU)
 
@@ -129,7 +150,7 @@ pip install -r requirements.txt && pip install -e .
 python -m pytest                  # testes
 python -m holograma.treino        # E1: avalia regra/kNN/RF/MLP e exporta web/public/modelo_gestos.json
 python -m holograma.experimentos  # E2–E5, proporção, ajuste e figura dos rótulos (~1 min)
-python -m holograma.treino --incluir-propria   # depois da coleta: treina com HaGRID + dados próprios e exporta para o app
+python -m holograma.treino --incluir-propria   # treina com HaGRID + coleta própria e exporta o modelo do app
 ```
 
 `python -m holograma.hagrid` só é necessário para **regerar** o CSV, e exige o `annotations.zip` da HaGRIDv2 em `data/external/hagrid/` (ver [data/README.md](data/README.md)).
@@ -140,7 +161,7 @@ python -m holograma.treino --incluir-propria   # depois da coleta: treina com Ha
 cd web
 npm install       # também copia o runtime do MediaPipe para public/
 npm run dev       # http://localhost:3000
-npm test          # 57 testes: gestos, interação, física, coleta, giroscópio e paridade com o Python
+npm test          # 73 testes: gestos, interação, física, coleta, giroscópio e paridade com o Python
 ```
 
 - **PC:** abra `/pc`, escolha a webcam e clique em **Iniciar câmera**.
