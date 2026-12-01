@@ -46,6 +46,12 @@ export interface SessaoMaos {
   paraMundo: (v: V3) => V3;
   /** Posição exibida do ponto de pegada de cada mão (calculada por MaoVisual). */
   pegaExibida: Map<string, V3>;
+  /**
+   * Modo AR: converte a mão detectada (pixels + forma real em metros) direto em pontos da
+   * cena, pela câmera real do quadro `t`. Quando devolve pontos, substitui o "palco" fixo do
+   * mapeamento — a mão 3D fica exatamente sobre a mão real. `null`: usa o mapeamento.
+   */
+  projetor?: (pontos: PontoMao[], mundo: PontoMao[] | undefined, t: number) => V3[] | null;
   ultimoVideo: number;
   quadros: number[];
 }
@@ -89,7 +95,7 @@ export function processarDeteccao(s: SessaoMaos, r: ResultadoDeteccao, classific
   const entradas: MaoEntrada[] = [];
   const visiveis: MaoVisivel[] = [];
 
-  r.maos.forEach(({ lado, pontos: pts }, i) => {
+  r.maos.forEach(({ lado, pontos: pts, mundo: forma }, i) => {
     let id = lado;
     if (usados.has(id)) id = `${id}${i}`;
     usados.add(id);
@@ -120,17 +126,30 @@ export function processarDeteccao(s: SessaoMaos, r: ResultadoDeteccao, classific
     // incerto (OUTRO/APONTAR): senão o objeto pularia para trás da mão. Mão livre e aberta:
     // o centro da palma (cursor).
     const segura = gesto === "PINCA" || gesto === "PUNHO" || s.interacao.segurando(id) !== null;
-    const pega = mundo(segura ? centroPinca(pts) : centroPegada(pts));
-    const pulso = mundo(pts[0]);
+    const dzPonto = (p: PontoMao) => -sinalProfundidade(cfg) * (p.z ?? 0) * 3;
+    // Pontos da mão na cena: projetados pela câmera real (AR) ou pelo mapeamento (PC/Cardboard).
+    const projetados = s.projetor?.(pts, forma, r.t) ?? null;
+    const pontos3d: V3[] = projetados ?? pts.map((p) => mundo(p, dzPonto(p)));
+    const media = (idx: number[]): V3 => {
+      const m: V3 = [0, 0, 0];
+      for (const k of idx) for (let e = 0; e < 3; e++) m[e] += pontos3d[k][e] / idx.length;
+      return m;
+    };
+    const palma = projetados ? media([0, 5, 9, 13, 17]) : mundo(centroPegada(pts));
+    const pega = projetados ? (segura ? media([4, 8]) : palma) : mundo(segura ? centroPinca(pts) : centroPegada(pts));
+    const pulso = projetados ? pontos3d[0] : mundo(pts[0]);
     const dir: V3 = [pega[0] - pulso[0], pega[1] - pulso[1], pega[2] - pulso[2]];
     const tam = Math.hypot(dir[0], dir[1], dir[2]) || 1;
-    const dzPonto = (p: PontoMao) => -sinalProfundidade(cfg) * (p.z ?? 0) * 3;
+    // Giro do antebraço: no AR, direto da linha dos nós dos dedos em 3D (convenção do rotation.y).
+    const giro = projetados
+      ? Math.atan2(-(pontos3d[17][2] - pontos3d[5][2]), pontos3d[17][0] - pontos3d[5][0])
+      : giroMao(pts, aspecto, cfg.espelhar);
     entradas.push({
       id, gesto, pos: pega,
       angulo: anguloMao(pts, aspecto, cfg.espelhar),
-      giro: giroMao(pts, aspecto, cfg.espelhar),
+      giro,
       // pontas, falanges do meio, nós dos dedos e centro da palma: os pontos que empurram
-      contatos: [...PONTOS_CONTATO.map((k) => mundo(pts[k], dzPonto(pts[k]))), mundo(centroPegada(pts))],
+      contatos: [...PONTOS_CONTATO.map((k) => pontos3d[k]), palma],
       direcao: [dir[0] / tam, dir[1] / tam, dir[2] / tam],
     });
     const anterior = s.maos.find((m) => m.id === id);
@@ -145,8 +164,7 @@ export function processarDeteccao(s: SessaoMaos, r: ResultadoDeteccao, classific
       tAnterior: anterior?.t ?? null,
       pontosAnteriores: anterior?.pontos ?? null,
       pegaAnterior: anterior?.pega ?? null,
-      // o z relativo de cada ponto (dedos à frente ou atrás do pulso) segue o sentido da profundidade
-      pontos: pts.map((p) => mundo(p, -sinalProfundidade(cfg) * (p.z ?? 0) * 3)),
+      pontos: pontos3d,
     });
   });
   for (const id of [...s.filtros.keys()]) if (!usados.has(id)) s.filtros.delete(id);

@@ -1,0 +1,150 @@
+.raiz {
+  position: fixed;
+  inset: 0;
+  height: 100dvh;
+  background: #0b1120;
+  color: #e2e8f0;
+  font-family: system-ui, sans-serif;
+}
+
+.canvas {
+  position: absolute !important;
+  inset: 0;
+}
+
+.raiz button {
+  font: inherit;
+  cursor: pointer;
+  border: 1px solid #38bdf8;
+  background: #0c4a6e;
+  color: #e0f2fe;
+  border-radius: 10px;
+  padding: 8px 12px;
+}
+
+.inicio {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  overflow-y: auto;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 10px;
+  padding: 16px;
+  text-align: center;
+  background: rgb(11 18 32 / 0.85);
+}
+
+.inicio > * {
+  max-width: 520px;
+}
+
+.inicio h1 {
+  font-size: 1.35rem;
+}
+
+.inicio p,
+.passos {
+  font-size: 0.92rem;
+  line-height: 1.4;
+}
+
+.passos {
+  text-align: left;
+  padding-left: 20px;
+  display: grid;
+  gap: 4px;
+}
+
+.opcao {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.primario {
+  font-size: 1.1rem !important;
+  padding: 12px 24px !important;
+}
+
+.aviso {
+  color: #fde68a;
+}
+
+.nota {
+  font-size: 0.8rem !important;
+  opacity: 0.8;
+}
+
+.erro,
+.erroSessao {
+  color: #fca5a5;
+}
+
+.erroSessao {
+  position: fixed;
+  bottom: 8px;
+  left: 8px;
+  right: 8px;
+  z-index: 3;
+  text-align: center;
+  background: rgb(11 18 32 / 0.8);
+  padding: 6px;
+  border-radius: 8px;
+}
+
+.links {
+  display: flex;
+  gap: 16px;
+}
+
+.links a {
+  color: #7dd3fc;
+}
+
+/* DOM overlay da sessão AR */
+.overlay {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+}
+
+.oculto {
+  display: none;
+}
+
+.engrenagem {
+  position: absolute;
+  top: 8px;
+  left: 50%;
+  transform: translateX(-50%);
+  pointer-events: auto;
+  opacity: 0.75;
+  padding: 4px 12px !important;
+}
+
+.painel {
+  position: absolute;
+  top: 8px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(94vw, 560px);
+  max-height: calc(100dvh - 16px);
+  overflow-y: auto;
+  pointer-events: auto;
+  display: grid;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgb(11 18 32 / 0.88);
+  border: 1px solid #1e3a5f;
+  font-size: 0.85rem;
+}
+
+.linha {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}

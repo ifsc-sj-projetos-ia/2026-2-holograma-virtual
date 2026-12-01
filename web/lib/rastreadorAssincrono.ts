@@ -117,7 +117,9 @@ export class RastreadorAssincrono {
       if (!this.detectorPrincipal) return false;
       const res = this.detectorPrincipal.detectForVideo(video, t);
       this.registrar({
-        maos: res.landmarks.map((pts, i) => ({ lado: res.handedness[i]?.[0]?.categoryName ?? `m${i}`, pontos: pts })),
+        maos: res.landmarks.map((pts, i) => ({
+          lado: res.handedness[i]?.[0]?.categoryName ?? `m${i}`, pontos: pts, mundo: res.worldLandmarks[i],
+        })),
         t,
         ms: performance.now() - t,
         largura: video.videoWidth,
@@ -132,6 +134,33 @@ export class RastreadorAssincrono {
       resizeWidth: Math.round(video.videoWidth * escala),
       resizeHeight: Math.round(video.videoHeight * escala),
     })
+      .then((bitmap) => this.worker?.postMessage({ tipo: "quadro", bitmap, t }, [bitmap]))
+      .catch(() => {
+        this.ocupado = false;
+      });
+    return true;
+  }
+
+  /**
+   * Envia uma imagem já capturada (modo AR: a câmera do ARCore lida da GPU), se o detector
+   * estiver livre. `t` identifica o quadro (o resultado volta com o mesmo `t`).
+   */
+  enviarImagem(imagem: ImageData, t: number): boolean {
+    if (this.ocupado) return false;
+    if (this.modo === "principal") {
+      if (!this.detectorPrincipal) return false;
+      const res = this.detectorPrincipal.detectForVideo(imagem, t);
+      this.registrar({
+        maos: res.landmarks.map((pts, i) => ({
+          lado: res.handedness[i]?.[0]?.categoryName ?? `m${i}`, pontos: pts, mundo: res.worldLandmarks[i],
+        })),
+        t, ms: performance.now() - t, largura: imagem.width, altura: imagem.height,
+      });
+      return true;
+    }
+    if (!this.worker) return false;
+    this.ocupado = true;
+    createImageBitmap(imagem)
       .then((bitmap) => this.worker?.postMessage({ tipo: "quadro", bitmap, t }, [bitmap]))
       .catch(() => {
         this.ocupado = false;

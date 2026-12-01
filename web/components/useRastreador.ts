@@ -62,9 +62,10 @@ export function useRastreador(sessaoRef: RefObject<SessaoMaos>) {
     return () => clearInterval(id);
   }, [rastreador, sessaoRef]);
 
-  const iniciar = useCallback(async () => {
+  /** `modoInicial`: "principal" (PC/Cardboard) ou "worker" (AR: a detecção não pode travar o quadro do XR). */
+  const iniciar = useCallback(async (modoInicial: ModoRastreamento = "principal") => {
     const r = new RastreadorAssincrono((res) => processarDeteccao(sessaoRef.current, res, classificadorRef.current));
-    await r.iniciar("GPU", 2, "principal");
+    await r.iniciar("GPU", 2, modoInicial);
     sessaoRef.current.modo = r.modo;
     rastreadorRef.current = r;
     setDelegate(r.delegate);

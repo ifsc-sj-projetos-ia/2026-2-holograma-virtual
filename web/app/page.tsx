@@ -22,8 +22,8 @@ const MODOS = [
     href: "/ar",
     icone: "🧭",
     titulo: "AR 6DoF",
-    texto: "Teste de realidade aumentada que acompanha você andando.",
-    dica: "experimental · ARCore",
+    texto: "Objetos presos ao mundo real: caminhe até eles. Com ou sem Cardboard.",
+    dica: "Android · Chrome · ARCore · novo",
   },
   {
     href: "/coleta",
@@ -83,6 +83,7 @@ export default function Inicio() {
                     <span>{c.descricao}</span>
                   </span>
                   <span className={styles.abrir}>
+                    <Link href={`/ar?cenario=${c.id}`} aria-label={`${c.nome} em AR`}>🧭</Link>
                     <Link href={`/cardboard?cenario=${c.id}`} aria-label={`${c.nome} no Cardboard`}>🥽</Link>
                     <Link href={`/pc?cenario=${c.id}`} aria-label={`${c.nome} no PC`}>🖥️</Link>
                   </span>

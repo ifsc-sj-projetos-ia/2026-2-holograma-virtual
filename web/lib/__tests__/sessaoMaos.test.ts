@@ -83,6 +83,22 @@ describe("processarDeteccao", () => {
     expect(s.maos[0].pega[1]).toBeCloseTo(yPinca, 5);
   });
 
+  it("modo AR: o projetor põe a mão nos pontos dados (câmera real), com a pegada no centro da palma", () => {
+    const s = novaSessao(MAPEAMENTO_PC);
+    const pontos: V3[] = Array.from({ length: 21 }, (_, k) => [k * 0.01, 1, -0.5]);
+    s.projetor = (_pts, forma, t) => (forma && t === 0 ? pontos : null);
+    const forma = ABERTA().map((p) => ({ x: p.x * 0.1, y: p.y * 0.1, z: 0 }));
+    processarDeteccao(s, { ...deteccao(0, []), maos: [{ lado: "Right", pontos: ABERTA(), mundo: forma }] }, REGRA);
+    expect(s.maos[0].pontos).toEqual(pontos);
+    const palmaX = [0, 5, 9, 13, 17].reduce((a, k) => a + pontos[k][0], 0) / 5;
+    expect(s.maos[0].pega[0]).toBeCloseTo(palmaX);
+    // sem a forma real (ou sem câmera daquele quadro) volta ao mapeamento normal
+    const base = novaSessao(MAPEAMENTO_PC);
+    processarDeteccao(base, deteccao(0, [{ lado: "Right", pontos: ABERTA() }]), REGRA);
+    processarDeteccao(s, deteccao(50, [{ lado: "Right", pontos: ABERTA() }]), REGRA);
+    expect(s.maos[0].pega[0]).toBeCloseTo(base.maos[0].pega[0]);
+  });
+
   it("mão que some é removida e libera filtros", () => {
     const s = novaSessao(MAPEAMENTO_PC);
     processarDeteccao(s, deteccao(0, [{ lado: "Right", pontos: ABERTA() }]), REGRA);

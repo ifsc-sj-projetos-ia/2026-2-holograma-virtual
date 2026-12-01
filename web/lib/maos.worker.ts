@@ -60,6 +60,7 @@ function detectar(bitmap: ImageBitmap, t: number) {
   const maos: MaoDetectada[] = res.landmarks.map((pts, i) => ({
     lado: res.handedness[i]?.[0]?.categoryName ?? `m${i}`,
     pontos: pts.map((p) => ({ x: p.x, y: p.y, z: p.z })),
+    mundo: res.worldLandmarks[i]?.map((p) => ({ x: p.x, y: p.y, z: p.z })),
   }));
   self.postMessage({ tipo: "resultado", maos, t, ms, largura: bitmap.width, altura: bitmap.height });
   bitmap.close();
