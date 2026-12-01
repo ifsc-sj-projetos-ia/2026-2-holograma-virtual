@@ -1,0 +1,108 @@
+.raiz {
+  min-height: 100vh;
+  min-height: 100dvh;
+  background: #0b1120;
+  color: #e2e8f0;
+  font-family: system-ui, sans-serif;
+  padding: 16px;
+  display: grid;
+  justify-items: center;
+  align-content: start;
+}
+
+.cartao {
+  width: 100%;
+  max-width: 640px;
+  display: grid;
+  gap: 12px;
+  background: #111a2e;
+  border: 1px solid #1e3a5f;
+  border-radius: 12px;
+  padding: 16px;
+}
+
+.cartao h1 {
+  font-size: 1.4rem;
+}
+
+.cartao a {
+  color: #7dd3fc;
+}
+
+.raiz button {
+  font: inherit;
+  cursor: pointer;
+  border: 1px solid #38bdf8;
+  background: #0c4a6e;
+  color: #e0f2fe;
+  border-radius: 10px;
+  padding: 10px 16px;
+}
+
+.primario {
+  font-size: 1.1rem !important;
+  padding: 14px 20px !important;
+}
+
+.erro {
+  color: #fca5a5;
+}
+
+.tabela {
+  display: grid;
+  gap: 4px;
+  font-size: 0.85rem;
+  word-break: break-word;
+}
+
+.tabela div {
+  display: grid;
+  grid-template-columns: minmax(110px, 35%) 1fr;
+  gap: 8px;
+}
+
+.tabela dt {
+  color: #7dd3fc;
+}
+
+/* DOM overlay da sessão AR: fica por cima da câmera. */
+.overlay {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+}
+
+.overlayOculto {
+  display: none;
+}
+
+.desenho {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.painel {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  max-width: min(420px, calc(100vw - 16px));
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: rgb(11 18 32 / 0.75);
+  color: #e2e8f0;
+  font: 0.75rem system-ui, sans-serif;
+  pointer-events: auto;
+  display: grid;
+  gap: 6px;
+}
+
+.botoes {
+  display: flex;
+  gap: 6px;
+}
+
+.painel button {
+  padding: 6px 10px;
+}
