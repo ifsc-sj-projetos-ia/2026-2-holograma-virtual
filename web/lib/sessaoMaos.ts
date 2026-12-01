@@ -107,9 +107,11 @@ export function processarDeteccao(s: SessaoMaos, r: ResultadoDeteccao, classific
       return s.paraMundo([w[0] + desloc[0], w[1] + desloc[1], w[2] + desloc[2]]);
     };
 
-    // Segurando (punho ou pinça), o ponto de pegada é a pinça: meio das pontas do polegar e
-    // do indicador, onde o objeto deve ficar. Mão aberta: o centro da palma (cursor).
-    const segura = gesto === "PINCA" || gesto === "PUNHO";
+    // Segurando, o ponto de pegada é a pinça: meio das pontas do polegar e do indicador, onde
+    // o objeto deve ficar. Vale também quando a mão JÁ segura algo e o gesto lido no quadro é
+    // incerto (OUTRO/APONTAR): senão o objeto pularia para trás da mão. Mão livre e aberta:
+    // o centro da palma (cursor).
+    const segura = gesto === "PINCA" || gesto === "PUNHO" || s.interacao.segurando(id) !== null;
     const pega = mundo(segura ? centroPinca(pts) : centroPegada(pts));
     const pulso = mundo(pts[0]);
     const dir: V3 = [pega[0] - pulso[0], pega[1] - pulso[1], pega[2] - pulso[2]];

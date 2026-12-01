@@ -61,6 +61,28 @@ describe("processarDeteccao", () => {
     expect(s.maos[0].segurando).toBe("esfera");
   });
 
+  it("segurando, um quadro OUTRO mantém o ponto de pegada na pinça (objeto não vai para trás da mão)", () => {
+    const s = novaSessao(MAPEAMENTO_PC);
+    const esfera = s.interacao.objeto("esfera")!;
+    processarDeteccao(s, deteccao(0, [{ lado: "Right", pontos: maoNaEsfera(false) }]), REGRA);
+    esfera.pos = [...s.maos[0].pega] as V3;
+    let t = 0;
+    for (let i = 0; i < 5; i++) processarDeteccao(s, deteccao((t += 50), [{ lado: "Right", pontos: maoNaEsfera(false) }]), REGRA);
+    for (let i = 0; i < 5; i++) processarDeteccao(s, deteccao((t += 50), [{ lado: "Right", pontos: maoNaEsfera(true) }]), REGRA);
+    expect(s.maos[0].segurando).toBe("esfera");
+    // leituras incertas: mão em "paz" (indicador e médio esticados) → OUTRO pelas regras
+    const outro = maoSintetica({ esticados: [true, true, false, false], cx: 0.5, cy: 0.62 });
+    for (let i = 0; i < 5; i++) processarDeteccao(s, deteccao((t += 50), [{ lado: "Right", pontos: outro }]), REGRA);
+    expect(s.maos[0].gesto).toBe("OUTRO");
+    expect(s.maos[0].segurando).toBe("esfera");
+    // o ponto de pegada continua sendo a pinça (pontas do polegar e do indicador), não a palma
+    const y = (img: number) => (0.5 - img) * MAPEAMENTO_PC.altura + MAPEAMENTO_PC.centroY;
+    const yPinca = y((outro[4].y + outro[8].y) / 2);
+    const yPalma = y([0, 5, 9, 13, 17].reduce((a, k) => a + outro[k].y, 0) / 5);
+    expect(Math.abs(yPinca - yPalma)).toBeGreaterThan(0.1);
+    expect(s.maos[0].pega[1]).toBeCloseTo(yPinca, 5);
+  });
+
   it("mão que some é removida e libera filtros", () => {
     const s = novaSessao(MAPEAMENTO_PC);
     processarDeteccao(s, deteccao(0, [{ lado: "Right", pontos: ABERTA() }]), REGRA);
