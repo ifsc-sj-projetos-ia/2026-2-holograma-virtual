@@ -1,62 +1,49 @@
-# 5. Plano de Execução (4 semanas)
+# 5. Plano de Execução e status
 
-Segue o cronograma da especificação. 👤 = precisa de você (decisão, coleta ou teste no celular).
+Segue o cronograma da especificação (4 semanas). ✅ feito · 👤 depende de você (decisão, pessoas ou celular) · ⏳ pendente.
 
 ## Semana 1: Escopo e dados
-
-- [x] Definir problema, escopo, requisitos, ética e stack (`docs/`).
-- [ ] 👤 Validar o tema com o professor.
-- [x] 👤 Cardboard: você vai recortar o papelão para liberar a câmera traseira.
-- [x] 👤 Download das anotações da HaGRIDv2 (719 MB) autorizado. Ler a licença (PDF).
-- [x] Inspecionar as anotações: classes, número de pessoas, formato dos landmarks (**só 2D**), metadados. Mapeamento das 5 classes fechado pela geometria (`PINCA` = `grip` + `ok`).
-- [ ] Conferir visualmente algumas amostras de `point`, `grip` e `ok` (desenhando os landmarks; sem baixar imagens).
-- [x] App Next.js, **modo PC primeiro** (`/pc`): webcam com **seletor de dispositivo**, MediaPipe (2 mãos), cenário virtual, mãos holográficas, painel com FPS e gesto, e troca MLP × regras.
-- [ ] Modo Cardboard (`/`): câmera traseira, **seletor de câmera e zoom** e tela dividida.
-- [ ] Página `/debug`: lista as câmeras e as capacidades de zoom do aparelho.
-- [ ] Página `/coleta`, que grava landmarks rotulados em CSV.
-- [ ] Escolher 3 modelos GLB CC0 (Kenney ou Quaternius) e registrar em `CREDITOS.md`.
-- [ ] 👤 Conta na Vercel ligada ao repositório (quando o repositório existir).
+- ✅ Problema, escopo, requisitos, ética e stack (`docs/`).
+- ✅ Download das anotações da HaGRIDv2 (licença lida e registrada em `data/README.md`).
+- ✅ Inspeção das anotações: pontos **só 2D**, `user_id`, metadados; mapeamento das 5 classes pela geometria e checagem visual.
+- 👤 Validar o tema com o professor.
 
 ## Semana 2: Preparação e baseline
-
-- [x] Normalização 2D (Python + TypeScript) com teste de paridade.
-- [x] Subamostrar e balancear a HaGRID: `data/landmarks/hagrid_gestos.csv`, com 40.456 mãos de 11.343 pessoas.
-- [ ] Análise exploratória no notebook (contagens, gesto médio, PCA).
-- [x] **Baseline por regra:** F1 0,763 no teste da HaGRID.
-- [ ] 👤 Coleta própria: você + 4 a 7 voluntários, cerca de 2 min **no PC** + 2 min **no Cardboard** cada.
-- [x] E1: HaGRID treino → teste (2.081 pessoas novas): MLP com F1 0,988. Aumento de dados: 0,987 → 0,988.
-- [ ] E5 (vazamento: divisão aleatória × por pessoa).
+- ✅ Normalização 2D em Python e TypeScript, com teste de paridade.
+- ✅ CSV balanceado da HaGRID: 40.456 mãos de 11.343 pessoas.
+- ✅ Baseline por regras (F1 0,763) e análise exploratória no notebook (contagens, demografia, esqueletos, PCA).
+- ✅ E5 na HaGRID (aleatória 0,984 × por pessoa 0,983). Na coleta própria, o código já está pronto.
 
 ## Semana 3: Modelagem e experimentos
-
-- [x] kNN, Random Forest e MLP (sem ajuste fino ainda).
-- [ ] Ajuste de hiperparâmetros com `GroupKFold`.
-- [ ] Experimentos E2a/E2b, E3 e E4 (domínio próximo × distante e combinação de dados).
-- [ ] Ablações: com e sem normalização de rotação.
-- [ ] Análise de erros (matriz de confusão), desempenho por pessoa e por grupo (metadados da HaGRID).
-- [x] Exportar o MLP para JSON (51 KB); teste de paridade Python × JS passando.
-- [x] Interações no modo PC: segurar, mover, girar, arremessar, **escalar com duas pinças**, reiniciar, física e filtro de estabilidade (21 testes).
-- [x] 👤 Primeiro teste com a webcam: profundidade no modo espelho, suavização One Euro, cenário escuro com mão de alto contraste, anel no chão como pista de profundidade, destaque do objeto ao alcance.
-- [x] Desempenho: o modo "fluido" (worker + predição, 60 FPS) foi comparado com o modo "direto" (thread principal, cerca de 20 FPS). **O direto foi o preferido no teste de uso** e virou o padrão; o fluido ficou como opção (ver docs/04).
-- [ ] Modo Cardboard com giroscópio.
-- [ ] 👤 Medir FPS e latência no seu celular.
+- ✅ kNN, Random Forest e MLP. **E1: MLP com F1 0,988** em 2.081 pessoas novas.
+- ✅ Ajuste de hiperparâmetros (`GridSearchCV` + `GroupKFold`): mantido `(64, 32)`.
+- ✅ Robustez à proporção da imagem (F1 0,984–0,989).
+- ✅ Viés por grupo demográfico estimado.
+- ✅ Exportação do MLP para JSON (~50 KB) + teste de paridade Python × TypeScript.
+- ✅ App:
+  - modo PC;
+  - modo Cardboard (câmera traseira, tela dividida, giroscópio, seletor de câmera e zoom);
+  - página de coleta;
+  - modelos 3D CC0;
+  - interações (segurar, girar, arremessar, escalar com duas pinças, reiniciar).
+- ✅ Desempenho: modo **direto** (padrão, preferido no teste de uso) × modo **fluido** (Web Worker + predição).
+- 👤 ⏳ **Coleta própria** com 4 a 6 voluntários (cerca de 2 min no PC + 2 min no Cardboard cada) → `python -m holograma.experimentos` preenche E2–E4 e o E5 nos dados próprios.
 
 ## Semana 4: Finalização e apresentação
-
-- [ ] Notebook Colab executável do zero, com o botão "Abrir no Colab".
-- [ ] README final com figuras e tabela de resultados; publicar o app na **Vercel**.
-- [ ] Teste de usabilidade: 10 tentativas de pegar e arremessar, com taxa de sucesso.
-- [ ] Slides de 10 a 15 min: pitch (2), IA e dados (3), **demo ao vivo com Cardboard** (5) e resultados (3). Gravar um **vídeo de backup** da demo.
-- [ ] 👤 Criar o repositório na organização e enviar.
+- ✅ Notebook do Colab executado, com saídas e o botão "Abrir no Colab" (que funciona depois que o repositório existir na organização).
+- ✅ README final com figuras e tabelas; relatório curto em `docs/`.
+- ✅ Roteiro (`docs/06_apresentacao.md`) e slides.
+- 👤 ⏳ Testar o Cardboard **num celular**: publicar na Vercel e medir FPS e latência no Android.
+- 👤 ⏳ Teste de usabilidade: 10 tentativas de pegar e arremessar, com taxa de sucesso.
+- 👤 ⏳ Gravar um **vídeo de backup** da demo e ensaiar com cronômetro.
+- 👤 ⏳ Criar o repositório na organização e enviar.
 
 ## Riscos e planos B
 
 | Risco | Plano B |
 |---|---|
-| Cardboard tampa a câmera | Abrir um furo no papelão, ou demo sem Cardboard (celular na mão) |
-| Celular lento (< 15 FPS) | Reduzir a resolução da câmera, usar o modelo "lite" e processar a mão em quadros alternados |
-| Ultra-wide (0,6x) não aparece no navegador | Muitos Androids só expõem a câmera principal ao Chrome. Fica o zoom digital, mas ele só aproxima, não abre o ângulo. Conferir na página `/debug`. |
-| Duas mãos derrubam o FPS | Escala com duas mãos ativada só quando a segunda mão aparece; `numHands` ajustável |
-| HaGRID sem pinça equivalente | `PINCA` só com a coleta própria; isso vira um achado da análise |
-| Domínio muito diferente (E2 ruim) | É exatamente o resultado que justifica a coleta própria (E3 e E4) |
-| Profundidade instável | Segurar por proximidade em 2D (x e y) com tolerância maior em z |
+| Cardboard tampa a câmera | Recortar o papelão, ou demo sem Cardboard (celular na mão, "Tela única") |
+| Celular lento (< 15 FPS) | Reduzir a resolução, testar o modo "fluido" ou usar CPU/GPU pelo painel |
+| Ultra-wide (0,6x) não aparece no navegador | Muitos Androids só expõem a câmera principal ao Chrome; fica o zoom digital (só aproxima) |
+| Coleta própria não sair a tempo | Apresentar E1 + análise crítica e deixar E2–E4 como próximo passo, com o código e a página prontos |
+| Demo ao vivo falhar | Vídeo de backup + modo PC no notebook |

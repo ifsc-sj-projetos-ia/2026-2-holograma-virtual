@@ -33,13 +33,13 @@ O projeto tem duas partes: uma de **ciência de dados** (Python) e um **app web*
 
 | Camada | Tecnologia | Por quê |
 |---|---|---|
-| Framework | **Next.js** (App Router) + **TypeScript** | Estrutura organizada, rotas (`/` Cardboard, `/pc` modo computador, `/coleta`, `/debug`) e deploy direto na Vercel. Tudo que usa câmera ou 3D roda no cliente (`"use client"` + import dinâmico sem SSR). |
+| Framework | **Next.js** (App Router) + **TypeScript** | Estrutura organizada, rotas (`/` início, `/cardboard`, `/pc`, `/coleta`) e deploy direto na Vercel. Tudo que usa câmera ou 3D roda no cliente (`"use client"` + import dinâmico sem SSR). |
 | Hospedagem | **Vercel** | HTTPS automático (exigido para a câmera) e um link novo a cada push. Para testar no celular pela rede local: `next dev --experimental-https`. |
 | Visão | **@mediapipe/tasks-vision** (`HandLandmarker`, WASM + GPU, `numHands: 2`) | O mesmo modelo do Python, rodando no navegador |
 | 3D | **three.js** via **React Three Fiber** + **drei** (`useGLTF`) | Cena declarativa em React e carregamento simples dos modelos GLB |
 | Cardboard | Renderização estéreo própria: duas câmeras com afastamento entre os olhos, desenhadas lado a lado num `useFrame` | Funciona em qualquer Android, sem depender de WebXR |
 | Fundo de realidade aumentada | `<video>` da câmera atrás do canvas transparente | Você vê a sala "através" do celular |
-| Câmera e zoom | `enumerateDevices` (lista as câmeras traseiras, como a ultra-wide 0,6x) + `track.applyConstraints({ zoom })` quando `getCapabilities().zoom` existe. Senão, **zoom digital** por recorte do vídeo. | O suporte varia por aparelho. A página `/debug` mostra o que o seu celular oferece. |
+| Câmera e zoom | `enumerateDevices` (lista as câmeras traseiras, como a ultra-wide 0,6x) + `track.applyConstraints({ zoom })` quando `getCapabilities().zoom` existe. Senão, **zoom digital** por recorte do vídeo. | O suporte varia por aparelho; o painel do modo Cardboard mostra se o zoom é nativo ou digital. |
 | Movimento da cabeça | **DeviceOrientation API** | O giroscópio gira a câmera virtual (3 graus de liberdade) |
 | Física | Escrita à mão em TypeScript: gravidade, quique, atrito, arremesso | Poucas linhas; fácil de testar e explicar |
 | Inferência do gesto | MLP em TypeScript puro lendo `public/modelo_gestos.json` | Menos de 1 ms por mão e por quadro |
@@ -98,9 +98,10 @@ Outras opções no painel: GPU/CPU (a CPU foi cerca de 3x mais lenta: 143 ms) e 
 │   └── landmarks/             # CSVs (só números)
 ├── results/                   # métricas e figuras
 ├── web/                       # app Next.js (TypeScript)
-│   ├── app/                   # rotas: / (AR + Cardboard), /pc (webcam + cenário virtual), /coleta, /debug
-│   ├── lib/                   # mãos, gestos (MLP), interação, física, câmera/zoom
-│   ├── public/modelos/*.glb   # objetos 3D CC0
+│   ├── app/                   # rotas: / (início), /cardboard, /pc, /coleta
+│   ├── components/            # cenas 3D (cena/), hooks de câmera e rastreamento, controles
+│   ├── lib/                   # lógica pura + testes: mãos, gestos (MLP), interação, física, giroscópio, coleta
+│   ├── public/modelos/        # objetos 3D CC0 (GLB + textura)
 │   ├── public/modelo_gestos.json
 │   └── CREDITOS.md            # origem e licença de cada modelo 3D
 └── tests/                     # pytest

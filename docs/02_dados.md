@@ -81,4 +81,20 @@ O código vem do projeto anterior, onde já foi testado:
 
 ## Estatísticas
 
-_A preencher após o download e a coleta._
+**HaGRIDv2 (CSV derivado):** 40.456 mãos de 11.343 pessoas.
+
+| Divisão | ABERTA | PUNHO | PINCA | APONTAR | OUTRO |
+|---|---|---|---|---|---|
+| train | 6.000 | 3.000 | 6.000 | 3.000 | 7.458 |
+| val | 1.200 | 600 | 1.200 | 600 | 1.351 |
+| test | 2.400 | 1.200 | 2.400 | 1.200 | 2.847 |
+
+- **Nenhuma pessoa** aparece em mais de uma divisão.
+- **Demografia estimada:** 89% brancas, 4% asiáticas, 4% negras e 3% indianas; 54% mulheres. Os rótulos são automáticos da HaGRID.
+- **Mãos por pessoa:** mediana de 1. Por isso o E5 (vazamento) quase não aparece na HaGRID e só vai aparecer na coleta própria, que tem centenas de quadros por pessoa.
+- **Checagem visual** ([results/rotulos_esqueletos.png](../results/rotulos_esqueletos.png)):
+  - `palm`, `stop`, `fist`, `grip`, `ok` e `one` correspondem ao gesto esperado;
+  - há algum ruído (ex.: uma `ok` com a mão deformada);
+  - `point` é o indicador apontando **para o lado**, com a mão girada. Ficou fora do mapeamento e poderia entrar em `APONTAR` para dar mais robustez à rotação (melhoria futura).
+
+**Coleta própria:** ainda não realizada (página `/coleta` pronta).

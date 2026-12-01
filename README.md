@@ -1,72 +1,172 @@
 # Holograma Virtual
 
-Dois modos: **PC com webcam** (cenário virtual) e realidade aumentada com **Cardboard + celular Android**. No Cardboard, você enxerga a sala pela câmera do celular, objetos 3D simples flutuam na sua frente, e você os **segura, gira, arremessa e redimensiona (pinça com as duas mãos) com as próprias mãos**. Um modelo treinado reconhece o gesto da mão (aberta, punho, pinça, apontar) a partir dos 21 pontos detectados pelo MediaPipe.
+[![Abrir no Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/ifsc-sj-projetos-ia/2026-2-holograma-virtual/blob/main/notebooks/holograma_colab.ipynb)
+![Licença MIT](https://img.shields.io/badge/c%C3%B3digo-MIT-green)
+![Dados CC BY-SA](https://img.shields.io/badge/dados-CC%20BY--SA%204.0-blue)
 
-> Projeto da disciplina **ICD (Introdução à Ciência de Dados)**, ADS, IFSC Campus São José, semestre 2026-2.
+Segure, gire, arremesse e redimensione objetos 3D **com as próprias mãos**, usando só uma webcam ou um celular num **Cardboard**. Um classificador treinado reconhece o gesto da mão a partir dos 21 pontos detectados pelo MediaPipe, tudo rodando no navegador.
+
+> Projeto da disciplina **ICD — Introdução à Ciência de Dados**, ADS, IFSC Campus São José, 2026-2.
+
+![Modo PC: mão holográfica pegando a moeda](docs/img/modo_pc.jpg)
+
+| Modo | Rota | O que é |
+|---|---|---|
+| 📱 Cardboard | `/cardboard` | Realidade aumentada no celular: câmera traseira ao fundo, tela dividida, giroscópio, zoom/0,6x |
+| 🖥️ PC | `/pc` | Webcam do computador e uma sala virtual escura |
+| 🧪 Coleta | `/coleta` | Grava gestos rotulados (só coordenadas) e exporta CSV para avaliar o modelo |
 
 ## Problema e motivação
 
-_A completar._ Rascunho em [docs/01_escopo_requisitos.md](docs/01_escopo_requisitos.md).
+Óculos de realidade mista que permitem manipular hologramas com as mãos (HoloLens, Vision Pro) custam milhares de reais. Um celular comum com um Cardboard de cerca de R$ 30, ou a webcam de um notebook, já tem câmera e tela suficientes. Falta **entender o que a mão está fazendo**, em tempo real e no próprio aparelho.
+
+O problema de IA é **classificar o gesto da mão** (`ABERTA`, `PUNHO`, `PINCA`, `APONTAR` ou `OUTRO`) a partir dos pontos da mão, com precisão e latência que permitam interagir:
+
+| Gesto | Ação |
+|---|---|
+| ✊ punho ou 🤏 pinça perto de um objeto | segura (o objeto segue a mão e gira com o pulso) |
+| abrir a mão em movimento | arremessa (a velocidade da mão vira a do objeto) |
+| 🤏 com as duas mãos e afastar/aproximar | redimensiona (0,3x–3x) |
+| ☝️ parado por 2 s | reinicia a cena |
+
+**Impacto prático:** realidade aumentada acessível para ensino (ver peças, frutas e animais em 3D), museus e demonstrações, sem hardware caro e **sem enviar imagens a servidores**.
+
+## Como funciona
+
+```
+câmera → MediaPipe Hand Landmarker (navegador) → 21 pontos (x, y)
+       → normalização (pulso na origem, escala da mão) → MLP treinado (pesos em JSON, ~50 KB)
+       → filtro de estabilidade → máquina de estados (segurar/girar/arremessar/escalar) → física → three.js
+```
+
+O MediaPipe faz a parte de visão (onde estão os dedos). O **nosso modelo** decide o gesto. A mesma normalização existe em Python (treino) e TypeScript (app), e um **teste de paridade** garante que os dois dão as mesmas probabilidades.
 
 ## Dados
 
-_A completar._ Plano em [docs/02_dados.md](docs/02_dados.md): uma base pública de gestos (HaGRIDv2, com landmarks já extraídos) e uma coleta própria em primeira pessoa, com a câmera traseira do celular.
+### HaGRIDv2 (pública)
+
+- A maior base pública de gestos de mão: cerca de 1 milhão de imagens e 66 mil pessoas ([repositório](https://github.com/hukenovs/hagrid), [artigo](https://arxiv.org/abs/2412.01508)).
+- Usamos **só o arquivo de anotações** (719 MB), que já traz os pontos da mão calculados pelo MediaPipe. **Nenhuma imagem foi baixada.**
+- **Tratamento** (`python -m holograma.hagrid` → [`data/landmarks/hagrid_gestos.csv`](data/landmarks/hagrid_gestos.csv)):
+  - seleção e **mapeamento** de 21 classes para os nossos 5 gestos, escolhido pela geometria dos pontos e conferido visualmente (figura abaixo);
+  - descarte das mãos sem os 21 pontos;
+  - subamostragem balanceada: **40.456 mãos de 11.343 pessoas**;
+  - mantidas as divisões originais `train`/`val`/`test`, **separadas por pessoa**.
+- **Variáveis:** `pessoa_id`, `divisao`, `classe_original`, `gesto`, idade, gênero e etnia (estimados automaticamente pela HaGRID), `x0, y0 … x20, y20`.
+- **Limitações encontradas:**
+  - os pontos são **só 2D** (sem profundidade);
+  - o **tamanho das imagens não é informado**, o que foi tratado com aumento de dados (esticamento aleatório);
+  - **89% das mãos são de pessoas rotuladas como brancas**.
+
+| Mapeamento | Classes da HaGRID |
+|---|---|
+| `ABERTA` | `palm`, `stop` |
+| `PUNHO` | `fist` |
+| `PINCA` | `grip`, `ok` (polegar e indicador encostados) |
+| `APONTAR` | `one` |
+| `OUTRO` | `no_gesture` + amostra de 14 outros gestos |
+
+![Checagem visual dos rótulos](results/rotulos_esqueletos.png)
+
+### Coleta própria (página `/coleta`)
+
+Grava o gesto de voluntários com ID anônimo e consentimento, **só as coordenadas da mão**, no PC (webcam) e no Cardboard (câmera traseira, primeira pessoa). Serve para medir a mudança de domínio (experimentos E2–E4). Protocolo em [data/README.md](data/README.md).
 
 ## Modelo e resultados
 
-O classificador recebe as 42 coordenadas normalizadas da mão (x, y dos 21 pontos) e devolve um de 5 gestos: `ABERTA`, `PUNHO`, `PINCA`, `APONTAR` ou `OUTRO`.
+**Features:** 42 coordenadas normalizadas. **Modelos:**
+- regras escritas à mão (baseline);
+- kNN;
+- Random Forest;
+- **MLP (64, 32)**, usado no app.
 
-### E1: HaGRID, treino → teste com pessoas diferentes
+**Avaliação:** acurácia e F1-macro, sempre com **pessoas que não estavam no treino**. Tudo é reproduzível no [notebook](notebooks/holograma_colab.ipynb).
 
-Treino com 25.458 mãos de 8.433 pessoas; teste com 10.047 mãos de **2.081 outras pessoas** (nenhuma em comum).
+### E1: HaGRID, treino → teste (2.081 pessoas novas, 10.047 mãos)
 
 | Modelo | Acurácia | F1-macro |
 |---|---|---|
-| Regras (baseline, sem aprendizado) | 0,766 | 0,763 |
+| Regras (baseline) | 0,766 | 0,763 |
 | kNN | 0,988 | 0,987 |
 | Random Forest | 0,986 | 0,985 |
-| **MLP (usado no app)** | **0,989** | **0,988** |
+| **MLP (app)** | **0,989** | **0,988** |
 
-<sub>Arquivos em [results/](results/). Sem aumento de dados, o MLP fica em 0,987: dentro da HaGRID o aumento quase não muda nada. Ele existe para outras câmeras e proporções de imagem, o que será medido com a coleta própria (E2).</sub>
+![Matriz de confusão do MLP](results/e1_confusao_mlp_aumento.png)
 
-- **Viés:** a acurácia do MLP é parecida entre os grupos de etnia estimados pela HaGRID (de 0,989 a 0,994), mas **86% das mãos do teste são de pessoas classificadas como brancas**. Os grupos menores têm de 169 a 445 mãos, então a estimativa é menos precisa. Os rótulos de etnia são automáticos. Detalhes em [docs/03_etica_limitacoes.md](docs/03_etica_limitacoes.md).
-- **Ainda falta:** medir o desempenho na **webcam (PC)** e no **Cardboard** (experimentos E2–E4) com a coleta própria.
+**Análise crítica:**
+
+- **O aprendizado importa:** as regras erram sobretudo `OUTRO` (F1 0,57) e `PUNHO` (0,69); o MLP passa de 0,97 em todos os gestos. O mais difícil é `APONTAR` (0,974).
+- **Proporção da imagem** (a HaGRID não informa o tamanho das fotos): F1 de **0,984 a 0,989** em 16:9, 9:16 e 4:3. O modelo é robusto.
+- **Ajuste de hiperparâmetros** (`GridSearchCV` + `GroupKFold` por pessoa): `(128, 64)` foi o melhor (0,9845), contra 0,9821 da `(64, 32)` do app. Mantivemos a menor: o ganho de 0,2 ponto percentual é da ordem da variação entre execuções, e o modelo menor é mais leve no celular.
+- **E5 (vazamento):** na HaGRID, a divisão aleatória e a por pessoa dão o mesmo resultado (0,984 × 0,983), porque cada pessoa tem em mediana **1 mão** na amostra. O efeito aparece na coleta própria, onde cada pessoa grava centenas de quadros quase iguais. Por isso o código já compara as duas divisões nesses dados.
+- **Viés:** acurácia parecida entre os grupos de etnia estimados (0,989–0,994), mas com poucos exemplos fora do grupo majoritário (169–445 mãos).
+- **Limite deste resultado:** E1 é medido no espaço da HaGRID (câmera frontal, a distância). O número que vale para o uso real é o dos experimentos **E2–E4**, que dependem da coleta própria com voluntários (pendente).
+
+### Desempenho no navegador (notebook de desenvolvimento, Chrome, GPU)
+
+| Modo de rastreamento | FPS da cena | Detecções/s | Atraso captura→resultado | No teste de uso |
+|---|---|---|---|---|
+| **Direto (padrão)** | 19–28 | 18–27 | 31–57 ms | **o preferido** |
+| Fluido (Web Worker + predição) | 60 | 11–18 | 50–85 ms | pareceu atrasado e "travando" |
+
+**Lição:** FPS alto não é o mesmo que tempo real. Para interagir com as mãos, **latência e regularidade** pesam mais. Detalhes em [docs/04_arquitetura_stack.md](docs/04_arquitetura_stack.md).
 
 ## Instruções de execução
 
-### App web (modo PC)
+### Notebook (treino e avaliação, recomendado)
+
+Clique em **Abrir no Colab** no topo. O notebook clona o repositório, instala as dependências e roda tudo a partir do CSV versionado. Leva cerca de 1 minuto.
+
+### Python local (3.10–3.12)
+
+```bash
+python -m venv .venv && source .venv/bin/activate      # Windows: .venv\Scripts\activate
+pip install -r requirements.txt && pip install -e .
+python -m pytest                  # testes
+python -m holograma.treino        # E1: avalia regra/kNN/RF/MLP e exporta web/public/modelo_gestos.json
+python -m holograma.experimentos  # E2–E5, proporção, ajuste e figura dos rótulos (~1 min)
+```
+
+`python -m holograma.hagrid` só é necessário para **regerar** o CSV, e exige o `annotations.zip` da HaGRIDv2 em `data/external/hagrid/` (ver [data/README.md](data/README.md)).
+
+### App web (Node 20+)
 
 ```bash
 cd web
-npm install            # também copia o runtime do MediaPipe para public/
-npm run dev            # abra http://localhost:3000/pc
-npm test               # testes (interação, física, gestos, paridade com o Python)
+npm install       # também copia o runtime do MediaPipe para public/
+npm run dev       # http://localhost:3000
+npm test          # 57 testes: gestos, interação, física, coleta, giroscópio e paridade com o Python
 ```
 
-Clique em **Iniciar câmera**, escolha a webcam e permita o acesso. Gestos: ✊ ou 🤏 perto de um objeto **segura**; girar o pulso **gira**; abrir a mão em movimento **arremessa**; 🤏 com as duas mãos e afastar **redimensiona**; ☝️ parado por 2 s **reinicia**. O painel mostra o FPS, o gesto de cada mão e permite alternar entre **MLP** e **regras**.
+- **PC:** abra `/pc`, escolha a webcam e clique em **Iniciar câmera**.
+- **Celular (Cardboard):** a câmera exige **HTTPS**. O jeito mais simples é publicar na **Vercel**: importe o repositório, defina o *Root Directory* como `web` e mantenha o restante padrão. Abra `/cardboard` no Chrome do Android, toque em **Entrar no Cardboard** e encaixe no óculos, com o papelão recortado na frente da câmera traseira. Toque na tela para ver as configurações (câmera, zoom, tela dividida, recentralizar).
+- **Coleta:** abra `/coleta`, preencha o ID anônimo, marque o consentimento, grave cada gesto e baixe o CSV para `data/landmarks/`.
 
-### Treino (Python 3.11)
+## Estrutura
 
-```bash
-python -m venv .venv && source .venv/bin/activate
-pip install -r requirements.txt && pip install -e .
-python -m holograma.hagrid     # anotações da HaGRIDv2 → data/landmarks/hagrid_gestos.csv
-python -m holograma.treino     # avalia regra/kNN/RF/MLP e exporta web/public/modelo_gestos.json
-python -m pytest               # testes
+```
+├── src/holograma/      # Python: extração da HaGRID, normalização, treino, experimentos, coleta
+├── tests/              # pytest
+├── notebooks/          # notebook do Colab (executado, com saídas)
+├── data/               # README dos dados + landmarks/ (CSVs derivados; nenhuma imagem)
+├── results/            # métricas (JSON) e figuras
+├── docs/               # relatório: escopo, dados, ética, arquitetura, plano, apresentação
+└── web/                # app Next.js: app/ (rotas), components/ (cena 3D, câmera), lib/ (lógica pura + testes)
 ```
 
-Para o `holograma.hagrid`, baixe antes o `annotations.zip` da HaGRIDv2 para `data/external/hagrid/` (veja [data/README.md](data/README.md)). O CSV derivado já está versionado, então o treino roda sem esse download.
-
-## Documentação
+## Documentação (relatório curto)
 
 | Arquivo | Conteúdo |
 |---|---|
 | [docs/01_escopo_requisitos.md](docs/01_escopo_requisitos.md) | Problema, escopo, requisitos funcionais e não funcionais |
-| [docs/02_dados.md](docs/02_dados.md) | Fontes de dados, coleta, pré-processamento e divisão |
+| [docs/02_dados.md](docs/02_dados.md) | Fontes, variáveis, pré-processamento, divisão e experimentos |
 | [docs/03_etica_limitacoes.md](docs/03_etica_limitacoes.md) | Vieses, privacidade, segurança e limitações |
-| [docs/04_arquitetura_stack.md](docs/04_arquitetura_stack.md) | O que será construído e a stack de tecnologias |
-| [docs/05_plano_execucao.md](docs/05_plano_execucao.md) | Plano de 4 semanas com checklists |
+| [docs/04_arquitetura_stack.md](docs/04_arquitetura_stack.md) | Arquitetura, stack e desempenho |
+| [docs/05_plano_execucao.md](docs/05_plano_execucao.md) | Plano de 4 semanas e status |
+| [docs/06_apresentacao.md](docs/06_apresentacao.md) | Roteiro da apresentação (10–15 min) |
 
-## Licença
+## Licenças e créditos
 
-Código: [MIT](LICENSE). Os dados derivados da HaGRIDv2 seguem a licença da base original (variante de CC BY-SA 4.0).
+- **Código:** [MIT](LICENSE).
+- **Dados derivados da HaGRIDv2** (`data/landmarks/hagrid_gestos.csv`): CC BY-SA 4.0, com atribuição aos autores da HaGRID (ver [data/README.md](data/README.md)).
+- **Modelos 3D:** Kenney (CC0). **Detecção de mãos:** Google MediaPipe (Apache-2.0). Ver [web/CREDITOS.md](web/CREDITOS.md).

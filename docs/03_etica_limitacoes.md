@@ -10,12 +10,12 @@
 ## Privacidade
 
 - O processamento é **100% no próprio aparelho** (celular ou computador): o MediaPipe e o classificador rodam no navegador. Nenhuma imagem ou vídeo é enviado a servidores ou salvo.
-- A coleta grava **só coordenadas numéricas** da mão, com ID anônimo e consentimento.
+- A coleta (página `/coleta`) grava **só coordenadas numéricas** da mão. O app **exige** um ID anônimo (letras e números, nunca o nome) e a marcação do consentimento antes de abrir a câmera. O CSV é gerado no navegador e baixado pelo próprio participante; nada é enviado a servidores.
 - Os dados da HaGRID têm rostos nas imagens originais, mas o projeto usa **só os landmarks da mão** das anotações. Nenhuma imagem de pessoa é baixada ou redistribuída.
 
 ## Segurança e saúde
 
-- **Cardboard tapa a visão periférica:** usar sentado ou em área livre, nunca andando. O app mostra esse aviso ao entrar no modo Cardboard.
+- **Cardboard tapa a visão periférica:** usar sentado ou em área livre, nunca andando. O app mostra esse aviso na tela de entrada do modo Cardboard, junto com o lembrete de pausas.
 - **Enjoo de movimento (cybersickness)** é comum em VR de celular, sobretudo com latência alta. Recomendar sessões curtas, e manter a opção de usar sem a tela dividida.
 - **Fadiga do braço ("gorilla arm"):** manter a mão erguida cansa. A demo deve ser curta.
 - Crianças pequenas não devem usar óculos de VR por muito tempo. Seguir as recomendações do fabricante do Cardboard.

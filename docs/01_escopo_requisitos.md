@@ -17,7 +17,7 @@ O problema de IA deste projeto é **reconhecer gestos da mão em tempo real, em 
 
 - Um app web com **dois modos**, que compartilham o mesmo classificador e as mesmas interações:
   - **Modo PC** (rota `/pc`): webcam frontal do computador. A câmera **não** aparece; a tela mostra um **cenário virtual** com os objetos 3D, e as mãos aparecem como cursores 3D. Não é realidade aumentada. Serve para usar e testar em qualquer computador, inclusive durante o desenvolvimento.
-  - **Modo Cardboard** (rota `/`): **Chrome do Android** com a câmera traseira ligada ao fundo (realidade aumentada por vídeo).
+  - **Modo Cardboard** (rota `/cardboard`): **Chrome do Android** com a câmera traseira ligada ao fundo (realidade aumentada por vídeo).
 - **Modo Cardboard:** tela dividida em duas metades (olho esquerdo e direito), e o giroscópio gira a cena junto com a cabeça.
 - **Objetos 3D prontos**, no formato glTF/GLB e com licença CC0 (Kenney, Quaternius), por exemplo uma fruta, um animal e um brinquedo. Há física básica: gravidade e quique no "chão". Se um modelo falhar, entram primitivas (cubo, esfera).
 - **Câmera ajustável:** seletor entre as câmeras traseiras (principal ou ultra-wide 0,6x, quando o aparelho expõe as duas) e controle de **zoom**. Usa o zoom nativo da câmera quando existe, e zoom digital (recorte) quando não. A escolha fica salva no celular.
@@ -66,7 +66,7 @@ O problema de IA deste projeto é **reconhecer gestos da mão em tempo real, em 
 
 | ID | Requisito |
 |---|---|
-| RNF01 | Desempenho: ≥ 20 FPS no total e classificação do gesto em < 5 ms, medidos num Android intermediário. |
+| RNF01 | Desempenho: ≥ 15 FPS e atraso câmera→resultado < 100 ms, com a classificação do gesto em < 5 ms. **Medido no PC:** 19–28 FPS, 31–57 ms de atraso, MLP < 1 ms. No celular ainda falta medir. |
 | RNF02 | Privacidade: todo o processamento acontece no celular, e nenhuma imagem é enviada ou salva. |
 | RNF03 | Reprodutibilidade: treino no Colab com semente fixa e versões fixas, e um teste que garante que Python e JavaScript dão a mesma previsão. |
 | RNF04 | Acesso: o app abre por um link HTTPS (Vercel), sem instalar nada. |
