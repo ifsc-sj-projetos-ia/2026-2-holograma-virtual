@@ -1,0 +1,182 @@
+.raiz {
+  min-height: 100vh;
+  background: #0b1120;
+  color: #e2e8f0;
+  font-family: system-ui, sans-serif;
+  padding: 16px;
+  display: grid;
+  gap: 16px;
+  align-content: start;
+  justify-items: center;
+}
+
+.topo {
+  width: 100%;
+  max-width: 960px;
+  display: flex;
+  align-items: baseline;
+  gap: 16px;
+}
+
+.topo a {
+  color: #7dd3fc;
+}
+
+.topo h1 {
+  font-size: 1.5rem;
+}
+
+.cartao {
+  width: 100%;
+  max-width: 960px;
+  background: #111a2e;
+  border: 1px solid #1e3a5f;
+  border-radius: 12px;
+  padding: 16px;
+  display: grid;
+  gap: 12px;
+}
+
+.cartao h2 {
+  font-size: 1.1rem;
+}
+
+.campo {
+  display: grid;
+  gap: 6px;
+  border: none;
+}
+
+.campo input,
+.campo select {
+  font: inherit;
+  background: #0f172a;
+  color: #e2e8f0;
+  border: 1px solid #334155;
+  border-radius: 8px;
+  padding: 8px 10px;
+  max-width: 320px;
+}
+
+.campo label {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.consentimento {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  font-size: 0.95rem;
+  line-height: 1.4;
+}
+
+.consentimento input {
+  margin-top: 4px;
+  width: 18px;
+  height: 18px;
+}
+
+.raiz button {
+  font: inherit;
+  cursor: pointer;
+  border: 1px solid #38bdf8;
+  background: #0f2a44;
+  color: #e0f2fe;
+  border-radius: 10px;
+  padding: 10px 16px;
+}
+
+.raiz button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.primario {
+  background: #0369a1;
+  font-weight: 600;
+  justify-self: start;
+}
+
+.erro {
+  color: #fca5a5;
+}
+
+.oculto {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.palco {
+  width: 100%;
+  max-width: 640px;
+  display: grid;
+  gap: 8px;
+}
+
+.video {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  border-radius: 12px;
+  overflow: hidden;
+  background: #000;
+}
+
+.video video,
+.video canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.status {
+  min-height: 3em;
+  text-align: center;
+  font-size: 1.05rem;
+}
+
+.gestos {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  gap: 10px;
+}
+
+.gesto {
+  display: grid;
+  gap: 6px;
+  text-align: left;
+  border-width: 2px;
+}
+
+.nomeGesto {
+  font-size: 1.1rem;
+  font-weight: 600;
+}
+
+.dica {
+  font-size: 0.8rem;
+  opacity: 0.8;
+}
+
+.gesto progress {
+  width: 100%;
+}
+
+.acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.nota {
+  font-size: 0.85rem;
+  opacity: 0.8;
+}

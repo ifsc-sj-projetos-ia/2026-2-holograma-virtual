@@ -21,11 +21,15 @@ type CapacidadesComZoom = MediaTrackCapabilities & { zoom?: { min: number; max: 
  *
  * @param frontal câmera de selfie (PC) ou traseira (Cardboard), quando nenhuma foi escolhida
  * @param chave   chave do localStorage (cada modo lembra a sua câmera)
+ * @param chaveReserva chave usada quando este modo ainda não tem câmera salva
  */
-export function useCamera(frontal: boolean, chave: string) {
+export function useCamera(frontal: boolean, chave: string, chaveReserva?: string) {
   const [video, setVideo] = useState<HTMLVideoElement | null>(null);
   const [cameras, setCameras] = useState<MediaDeviceInfo[]>([]);
-  const [cameraId, setCameraId] = useState<string>(() => lerCameraSalva(chave));
+  // Sem escolha salva para este modo, usa a de outro modo (ex.: a webcam já escolhida no PC).
+  const [cameraId, setCameraId] = useState<string>(
+    () => lerCameraSalva(chave) || (chaveReserva ? lerCameraSalva(chaveReserva) : ""),
+  );
   const [zoom, setZoom] = useState<Zoom | null>(null);
   const [stream, setStream] = useState<MediaStream | null>(null);
 
