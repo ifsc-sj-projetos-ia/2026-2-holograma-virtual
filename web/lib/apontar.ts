@@ -126,8 +126,11 @@ export function raioAtinge(raio: Raio, alvos: readonly Alvo[], folga = FOLGA_ALV
   return melhor;
 }
 
-/** Cone da mira inteligente: o laser "gruda" no objeto mais próximo da direção dele até este ângulo. */
-export const ANGULO_MIRA = (25 * Math.PI) / 180;
+/**
+ * Cone da mira inteligente: AO APONTAR (☝️), o laser "gruda" no objeto mais próximo da
+ * direção dele até este ângulo. Com a mão aberta não há magnetismo (só o que o raio atinge).
+ */
+export const ANGULO_MIRA = (12 * Math.PI) / 180;
 
 /**
  * Mira inteligente (magnetismo, como o cone de tolerância das mãos do Quest): primeiro o que

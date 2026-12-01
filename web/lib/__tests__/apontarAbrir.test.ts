@@ -49,11 +49,19 @@ describe("apontar para aprender", () => {
     expect(it_.info?.titulo).toBe("CUBO");
   });
 
-  it("mira quase certa (fora do objeto, mas perto) também mostra, pelo magnetismo", () => {
+  it("apontando (☝️) quase certo, o magnetismo puxa para o objeto", () => {
     const it_ = new Interacao(LIMITES_PADRAO, comInfo, 0);
     const c = it_.objeto("cubo")!;
-    rodar(it_, 0, 40, () => [apontandoPara([c.pos[0] - 0.6, c.pos[1] + 0.3, c.pos[2]], "ABERTA")]);
+    rodar(it_, 0, 20, () => [apontandoPara([c.pos[0] - 0.45, c.pos[1] + 0.2, c.pos[2]], "APONTAR")]);
     expect(it_.info?.titulo).toBe("CUBO");
+  });
+
+  it("com a mão aberta não há magnetismo: mira quase certa não pega o objeto", () => {
+    const it_ = new Interacao(LIMITES_PADRAO, comInfo, 0);
+    const c = it_.objeto("cubo")!;
+    rodar(it_, 0, 40, () => [apontandoPara([c.pos[0] - 0.45, c.pos[1] + 0.2, c.pos[2]], "ABERTA")]);
+    expect(it_.info).toBeNull();
+    expect(it_.miraDe("R")).toBeNull();
   });
 
   it("apontar (para um objeto ou para o vazio) com uma mão nunca reinicia a cena", () => {

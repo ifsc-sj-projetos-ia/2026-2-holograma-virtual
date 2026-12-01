@@ -1,4 +1,4 @@
-import { miraInteligente, Permanencia, TEMPO_MIRA_INFO, TEMPO_SELECAO, type Alvo, type Raio } from "./apontar";
+import { miraInteligente, Permanencia, raioAtinge, TEMPO_MIRA_INFO, TEMPO_SELECAO, type Alvo, type Raio } from "./apontar";
 import { colidirEsferas, empurrarVarredura, type Esfera } from "./colisoes";
 import { LIMITES_PADRAO, passoFisica, type CorpoFisico, type Limites } from "./fisica";
 import { ABERTURA_PARA_PECAS, MONTAGENS, posicaoPeca } from "./montagens";
@@ -87,7 +87,14 @@ export interface Mira {
 /** Comprimento do laser quando não atinge nada (unidades da cena). */
 export const ALCANCE_LASER = 3.5;
 /** A mira continua valendo por este tempo depois que o raio sai do objeto (s). */
-export const MIRA_GRUDA = 0.45;
+export const MIRA_GRUDA = 0.3;
+
+/** Mira do laser: com magnetismo (ao apontar) ou só o acerto direto do raio. */
+function mira(raio: Raio, alvos: Alvo[], magnetismo: boolean): { id: string; t: number; direto: boolean } | null {
+  if (magnetismo) return miraInteligente(raio, alvos);
+  const hit = raioAtinge(raio, alvos, 1);
+  return hit && { ...hit, direto: true };
+}
 
 /** Velocidade média da mão na janela recente do histórico (unidades/s). */
 function velocidade(h: { t: number; pos: V3 }[]): V3 {
@@ -287,7 +294,7 @@ export class Interacao {
       // Informação: ☝️ apontando (0,4 s) ou só a MIRA da mão livre parada num objeto (1 s).
       // Com o conjunto aberto, os alvos são as peças. A mira é inteligente (magnetismo).
       const livre = !m.segurando && e.raio && (e.gesto === "APONTAR" || !GESTOS_DE_SEGURAR.has(e.gesto));
-      const alvo = livre ? miraInteligente(e.raio!, this.alvosApontaveis()) : null;
+      const alvo = livre ? mira(e.raio!, this.alvosApontaveis(), e.gesto === "APONTAR") : null;
       if (alvo) {
         this.apontado.set(e.id, { id: alvo.id, progresso: 0, tempo: e.gesto === "APONTAR" ? TEMPO_SELECAO : TEMPO_MIRA_INFO });
         // O cursor do laser vai até o alvo (ex.: uma peça dentro do conjunto aberto).
@@ -382,7 +389,8 @@ export class Interacao {
     const livres = this.objetos
       .filter((o) => !o.seguradoPor)
       .map((o) => ({ id: o.id, pos: o.pos, raio: o.raio * o.escala * (1 + o.explosao) }));
-    const hit = miraInteligente(e.raio, livres);
+    // Magnetismo só ao apontar (☝️); com a mão aberta, só o que o raio atinge de fato.
+    const hit = mira(e.raio, livres, e.gesto === "APONTAR");
     // A mira "gruda" por um instante: ao fechar a mão, a forma muda e o raio se desloca
     // antes de o gesto de pegar ser confirmado pelo filtro.
     if (hit && !GESTOS_DE_SEGURAR.has(e.gesto)) {

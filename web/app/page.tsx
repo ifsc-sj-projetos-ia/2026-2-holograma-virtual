@@ -54,7 +54,7 @@ export default function Inicio() {
       </section>
 
       <p className={styles.gestos}>
-        o laser da mão mira o objeto mais próximo · pinça ou punho segura, até de longe · girar o pulso gira ·
+        o laser da mão mira (apontando, gruda no objeto mais próximo) · pinça ou punho segura, até de longe · girar o pulso gira ·
         abrir a mão arremessa · mirar 1 s (ou apontar) mostra informações · duas mãos afastando abrem peças e mudam o tamanho
       </p>
 
