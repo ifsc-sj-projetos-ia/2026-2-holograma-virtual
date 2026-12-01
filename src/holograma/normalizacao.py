@@ -23,6 +23,8 @@ def features2d(pontos: np.ndarray, largura=1.0, altura=1.0) -> np.ndarray:
     if unica:
         p = p[None]
     n = p.shape[0]
+    if n == 0:
+        return np.empty((0, 42))
     p = p[:, :, :2].copy()
     p[:, :, 0] *= np.broadcast_to(np.asarray(largura, dtype=np.float64), (n,))[:, None]
     p[:, :, 1] *= np.broadcast_to(np.asarray(altura, dtype=np.float64), (n,))[:, None]

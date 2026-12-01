@@ -32,18 +32,26 @@ def pontos(df: pd.DataFrame) -> np.ndarray:
     return df[COLUNAS_XY].to_numpy(np.float64).reshape(-1, 21, 2)
 
 
-def montar(df: pd.DataFrame, aumento: bool, rng: np.random.Generator):
-    """Features e rótulos. A HaGRID não informa o tamanho das imagens: usamos 1x1 e o
-    aumento de dados (esticamento aleatório) torna o modelo insensível à proporção."""
+def montar(df: pd.DataFrame, aumento: bool, rng: np.random.Generator, com_grupos: bool = False):
+    """Features e rótulos (e, opcionalmente, a pessoa de cada linha, alinhada).
+
+    A HaGRID não informa o tamanho das imagens: usamos 1x1 e o aumento de dados
+    (esticamento aleatório) torna o modelo insensível à proporção.
+    Linhas sem `pessoa_id` viram um grupo próprio cada (nunca se misturam com outras pessoas).
+    """
     p = pontos(df)
     y = df["gesto"].map(GESTOS.index).to_numpy()
+    ids = df["pessoa_id"].astype(object).to_numpy(copy=True)
+    sem_id = pd.isna(ids)
+    ids[sem_id] = [f"sem_id_{i}" for i in np.flatnonzero(sem_id)]
     if aumento:
         n = len(p)
         p = aumentar(p, rng, copias=2)
         y = np.tile(y, len(p) // n)
+        ids = np.tile(ids, len(p) // n)
     X = features2d(p)
     ok = ~np.isnan(X).any(axis=1)
-    return X[ok], y[ok]
+    return (X[ok], y[ok], ids[ok]) if com_grupos else (X[ok], y[ok])
 
 
 # ---------------------------------------------------------------- modelos

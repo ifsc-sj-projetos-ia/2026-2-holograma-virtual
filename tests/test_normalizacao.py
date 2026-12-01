@@ -29,6 +29,10 @@ def test_lote_igual_a_individual(mao):
     np.testing.assert_allclose(features2d(lote, 640, 480)[0], features2d(mao, 640, 480))
 
 
+def test_lote_vazio():
+    assert features2d(np.empty((0, 21, 2))).shape == (0, 42)
+
+
 def test_degenerada_vira_nan():
     assert np.isnan(features2d(np.full((21, 2), 0.5))).all()
 
