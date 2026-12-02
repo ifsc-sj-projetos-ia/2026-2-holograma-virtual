@@ -2,7 +2,7 @@
 
 Segue os tempos da especificação: pitch (2) + IA e dados (3) + demo (5) + resultados (3).
 
-**Slides (16):** <https://claude.ai/artifact/KU682vUwe8CTiY7ScqgHgj>. O link é privado até ser compartilhado pelo menu *Share*, e o deck pode ser exportado em .pptx ou PDF.
+**Slides (38):** <https://holograma-virtual.nicolasarthur.dev/apresentacao>, servidos pelo próprio site a partir de `web/public/apresentacao/`. Setas ou clique para avançar, `F` para tela cheia, `#n` no endereço abre o slide n.
 
 **Demo:** <https://holograma-virtual.nicolasarthur.dev> · **Repositório:** <https://github.com/ifsc-sj-projetos-ia/2026-2-holograma-virtual>
 

@@ -1,0 +1,999 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Holograma Virtual · apresentação</title>
+<meta name="description" content="Slides do projeto Holograma Virtual (ICD · ADS · IFSC São José, 2026).">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@300..600&family=Inter:wght@400;500;600&display=swap">
+<style>
+/* reset do visualizador de slides */
+*, *::before, *::after { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
+p, h1, h2, h3, h4, ul, ol, figure, table { margin: 0; }
+img, svg { display: block; max-width: none; }
+aside { display: none; }
+#palco { position: fixed; inset: 0; }
+#palco > .quadro {
+  position: absolute; left: 50%; top: 50%; width: 1920px; height: 1080px;
+  overflow: hidden; transform-origin: center center;
+}
+#palco > .quadro:not(.ativo) { display: none; }
+#palco section { position: relative; width: 1920px; height: 1080px; overflow: hidden; }
+#barra {
+  position: fixed; right: 16px; bottom: 12px; z-index: 10; display: flex; gap: 8px; align-items: center;
+  font: 500 13px/1 'Geist Mono', monospace; color: #8a8a8a; opacity: 0; transition: opacity .2s;
+}
+body:hover #barra, #barra:focus-within { opacity: 1; }
+#barra button {
+  background: #0d0d0d; color: #f5f5f5; border: 1px solid rgb(255 255 255 / .2); border-radius: 999px;
+  padding: 6px 12px; font: inherit; cursor: pointer;
+}
+/* Estética do portfólio do autor: preto, Geist Mono nos títulos, Inter no texto, cinzas,
+   bordas finas e "pílulas". Um único acento (azul-holograma) para os dados. */
+:root {
+  --fundo: #000000;
+  --fundo2: #0a0a0a;
+  --superficie: #0d0d0d;
+  --texto: #f5f5f5;
+  --suave: #8a8a8a;
+  --apagado: #5c5c5c;
+  --borda: rgb(255 255 255 / 0.12);
+  --borda-forte: rgb(255 255 255 / 0.28);
+  --acento: #9bdcff;
+  /* nomes antigos, mantidos para os slides que os usam */
+  --ciano: #9bdcff;
+  --azul: #f5f5f5;
+  --laranja: #f5f5f5;
+}
+
+body {
+  font-family: 'Inter', Arial, sans-serif;
+}
+
+section {
+  padding: 128px;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 40px;
+  counter-increment: pagina;
+}
+
+h1, h2, h3 {
+  font-family: 'Geist Mono', 'Courier New', monospace;
+  font-weight: 400;
+  letter-spacing: -0.03em;
+}
+
+/* Dois tons de fundo para dar ritmo; capa e fim com o "chão" de grade do site. */
+section.escuro {
+  background: var(--fundo);
+  color: var(--texto);
+}
+
+section.claro {
+  background: var(--fundo2);
+  color: var(--texto);
+}
+
+section.destaque {
+  background:
+    linear-gradient(to top, rgb(0 0 0 / 0) 0%, var(--fundo) 70%),
+    repeating-linear-gradient(90deg, rgb(255 255 255 / 0.06) 0 1px, transparent 1px 96px),
+    repeating-linear-gradient(0deg, rgb(255 255 255 / 0.06) 0 1px, transparent 1px 96px),
+    var(--fundo);
+  color: var(--texto);
+}
+
+.eyebrow {
+  font-family: 'Geist Mono', 'Courier New', monospace;
+  font-size: 26px;
+  font-weight: 400;
+  letter-spacing: 0.25em;
+  text-transform: lowercase;
+  color: var(--suave);
+}
+
+.escuro .eyebrow, .destaque .eyebrow, .claro .eyebrow { color: var(--suave); }
+
+.titulo {
+  font-size: 72px;
+  font-weight: 400;
+  line-height: 1.05;
+  letter-spacing: -0.04em;
+}
+
+.subtitulo {
+  font-size: 36px;
+  line-height: 1.4;
+  color: var(--suave);
+}
+
+.escuro .subtitulo, .destaque .subtitulo, .claro .subtitulo { color: var(--suave); }
+
+.corpo {
+  font-size: 32px;
+  line-height: 1.45;
+}
+
+.corpo b, .lista b, .tabela b { font-weight: 600; color: var(--texto); }
+
+.pequeno {
+  font-size: 24px;
+  line-height: 1.45;
+  color: var(--suave);
+}
+
+.claro .pequeno, .escuro .pequeno { color: var(--suave); }
+
+.cards {
+  display: flex;
+  gap: 24px;
+}
+
+.card {
+  flex: 1;
+  border-radius: 16px;
+  padding: 36px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.claro .card, .escuro .card, .destaque .card { background: var(--superficie); border: 1px solid var(--borda); }
+
+.card h3 {
+  font-size: 36px;
+  letter-spacing: -0.03em;
+}
+
+.card .corpo { font-size: 27px; color: var(--suave); }
+
+.num {
+  font-family: 'Geist Mono', 'Courier New', monospace;
+  font-size: 120px;
+  font-weight: 300;
+  line-height: 1;
+  letter-spacing: -0.05em;
+}
+
+.num-ciano { color: var(--acento); }
+.num-laranja { color: var(--texto); }
+.num-azul { color: var(--texto); }
+
+.lista {
+  font-size: 30px;
+  line-height: 1.5;
+  padding-left: 36px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  color: var(--suave);
+}
+
+.tabela {
+  font-size: 28px;
+  width: 100%;
+  border-collapse: collapse;
+  color: var(--texto);
+}
+
+.tabela th {
+  font-family: 'Geist Mono', 'Courier New', monospace;
+  font-weight: 400;
+  font-size: 22px;
+  letter-spacing: 0.08em;
+  color: var(--suave);
+  text-align: left;
+  padding: 10px 8px;
+  border-bottom: 1px solid var(--borda-forte);
+}
+
+.tabela td {
+  padding: 12px 8px;
+  border-bottom: 1px solid var(--borda);
+}
+
+.claro .tabela, .escuro .tabela { color: var(--texto); }
+
+.figura {
+  border-radius: 12px;
+  object-fit: contain;
+  background: #ffffff;
+}
+
+.rodape {
+  position: absolute;
+  left: 128px;
+  bottom: 56px;
+  width: 1664px;
+  font-size: 22px;
+  color: var(--apagado);
+}
+
+.escuro .rodape, .destaque .rodape, .claro .rodape { color: var(--apagado); }
+
+.chip {
+  font-family: 'Inter', Arial, sans-serif;
+  font-size: 24px;
+  font-weight: 500;
+  padding: 8px 22px;
+  border-radius: 999px;
+  border: 1px solid var(--borda);
+  background: var(--superficie);
+  color: var(--texto);
+}
+
+.claro .chip, .escuro .chip { background: var(--superficie); color: var(--texto); }
+
+.passo {
+  flex: 1;
+  border-radius: 14px;
+  padding: 26px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  background: var(--superficie);
+  border: 1px solid var(--borda);
+}
+
+.passo h3 { font-size: 28px; color: var(--texto); }
+.passo .pequeno { color: var(--suave); }
+.passo.nosso { border-color: var(--acento); }
+.passo.nosso h3 { color: var(--acento); }
+
+.surge {
+  animation: surgir 600ms ease-out both;
+  animation-delay: calc(var(--i, 0) * 120ms);
+}
+
+@keyframes surgir {
+  from { opacity: 0; transform: translateY(24px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+</style>
+</head>
+<body>
+<main id="palco">
+<div class="quadro"><section id="capa" class="escuro" style="justify-content:center; position:relative; overflow:hidden;">
+<img src="img/4377afe12654417904900699594ab4b1.jpg" alt="Sistema Solar no app: a mão holográfica aberta mira Saturno e o cartão de informação aparece" style="position:absolute; right:0; top:0; width:1340px; height:1080px; object-fit:cover; object-position:60% 50%;">
+<div style="position:absolute; inset:0; background:linear-gradient(90deg, #000 30%, rgb(0 0 0 / 0.75) 48%, rgb(0 0 0 / 0) 75%);"></div>
+<div style="position:relative; display:flex; flex-direction:column; gap:40px; max-width:960px;">
+<p class="eyebrow surge" style="--i:0">&lt; icd · ads · ifsc são josé · 2026 &gt;</p>
+<h1 class="surge" style="--i:1; font-size:150px; font-weight:400; line-height:0.95; letter-spacing:-0.05em;">Holograma Virtual</h1>
+<p class="subtitulo surge" style="--i:2;">Manipular objetos 3D com as próprias mãos, usando só uma câmera.</p>
+<div class="surge" style="--i:3; display:flex; gap:14px; flex-wrap:wrap;"><p class="chip">MediaPipe</p><p class="chip">MLP · HaGRIDv2</p><p class="chip">WebXR + ARCore</p><p class="chip">Next.js + three.js</p></div>
+</div>
+<p class="rodape" style="z-index:1;">Nicolas Arthur · Prof. Ramon Mayor Martins</p>
+<aside>Abertura (15 s). Nome do projeto e a promessa: manipular objetos 3D com as mãos, sem equipamento caro.</aside>
+</section></div>
+<div class="quadro"><section id="agenda" class="escuro">
+<p class="eyebrow">agenda</p>
+<h2 class="titulo">Uma história em 8 capítulos</h2>
+<div style="display:grid; grid-template-columns:1fr 1fr; gap:20px 24px;"><div class="surge" style="--i:0; display:flex; gap:22px; align-items:flex-start; padding:26px 28px; border-radius:16px; background:#0d0d0d; border:1px solid rgb(255 255 255 / 0.12);">
+<p style="font-family:Geist Mono,monospace; font-size:48px; line-height:1; color:#5c5c5c;">01</p>
+<div style="display:flex; flex-direction:column; gap:6px;"><p style="font-family:Geist Mono,monospace; font-size:32px; letter-spacing:-0.03em;">A ideia</p><p class="pequeno" style="font-size:22px;">interagir com objetos 3D usando só as mãos</p></div></div><div class="surge" style="--i:1; display:flex; gap:22px; align-items:flex-start; padding:26px 28px; border-radius:16px; background:#0d0d0d; border:1px solid rgb(255 255 255 / 0.12);">
+<p style="font-family:Geist Mono,monospace; font-size:48px; line-height:1; color:#5c5c5c;">02</p>
+<div style="display:flex; flex-direction:column; gap:6px;"><p style="font-family:Geist Mono,monospace; font-size:32px; letter-spacing:-0.03em;">O problema</p><p class="pequeno" style="font-size:22px;">custo e alcance da realidade virtual</p></div></div><div class="surge" style="--i:2; display:flex; gap:22px; align-items:flex-start; padding:26px 28px; border-radius:16px; background:#0d0d0d; border:1px solid rgb(255 255 255 / 0.12);">
+<p style="font-family:Geist Mono,monospace; font-size:48px; line-height:1; color:#5c5c5c;">03</p>
+<div style="display:flex; flex-direction:column; gap:6px;"><p style="font-family:Geist Mono,monospace; font-size:32px; letter-spacing:-0.03em;">Possibilidades e ética</p><p class="pequeno" style="font-size:22px;">educação, engenharia e cuidados</p></div></div><div class="surge" style="--i:3; display:flex; gap:22px; align-items:flex-start; padding:26px 28px; border-radius:16px; background:#0d0d0d; border:1px solid rgb(255 255 255 / 0.12);">
+<p style="font-family:Geist Mono,monospace; font-size:48px; line-height:1; color:#5c5c5c;">04</p>
+<div style="display:flex; flex-direction:column; gap:6px;"><p style="font-family:Geist Mono,monospace; font-size:32px; letter-spacing:-0.03em;">Os dados</p><p class="pequeno" style="font-size:22px;">HaGRIDv2, preparação e limitações</p></div></div><div class="surge" style="--i:4; display:flex; gap:22px; align-items:flex-start; padding:26px 28px; border-radius:16px; background:#0d0d0d; border:1px solid rgb(255 255 255 / 0.12);">
+<p style="font-family:Geist Mono,monospace; font-size:48px; line-height:1; color:#9bdcff;">05</p>
+<div style="display:flex; flex-direction:column; gap:6px;"><p style="font-family:Geist Mono,monospace; font-size:32px; letter-spacing:-0.03em;">O modelo</p><p class="pequeno" style="font-size:22px;">ideia, testes, treino e resultados</p></div></div><div class="surge" style="--i:5; display:flex; gap:22px; align-items:flex-start; padding:26px 28px; border-radius:16px; background:#0d0d0d; border:1px solid rgb(255 255 255 / 0.12);">
+<p style="font-family:Geist Mono,monospace; font-size:48px; line-height:1; color:#9bdcff;">06</p>
+<div style="display:flex; flex-direction:column; gap:6px;"><p style="font-family:Geist Mono,monospace; font-size:32px; letter-spacing:-0.03em;">A Aplicação Web</p><p class="pequeno" style="font-size:22px;">ideia, testes, desenvolvimento e resultados</p></div></div><div class="surge" style="--i:6; display:flex; gap:22px; align-items:flex-start; padding:26px 28px; border-radius:16px; background:#0d0d0d; border:1px solid rgb(255 255 255 / 0.12);">
+<p style="font-family:Geist Mono,monospace; font-size:48px; line-height:1; color:#5c5c5c;">07</p>
+<div style="display:flex; flex-direction:column; gap:6px;"><p style="font-family:Geist Mono,monospace; font-size:32px; letter-spacing:-0.03em;">Gravações</p><p class="pequeno" style="font-size:22px;">a ferramenta funcionando</p></div></div><div class="surge" style="--i:7; display:flex; gap:22px; align-items:flex-start; padding:26px 28px; border-radius:16px; background:#0d0d0d; border:1px solid rgb(255 255 255 / 0.12);">
+<p style="font-family:Geist Mono,monospace; font-size:48px; line-height:1; color:#5c5c5c;">08</p>
+<div style="display:flex; flex-direction:column; gap:6px;"><p style="font-family:Geist Mono,monospace; font-size:32px; letter-spacing:-0.03em;">Conclusão</p><p class="pequeno" style="font-size:22px;">o que aprendemos e o que vem depois</p></div></div></div>
+<aside>Agenda (20 s). Os capítulos 05 e 06 são o coração: o modelo e o sistema, cada um contado como ciclos de ideia, testes, treino ou desenvolvimento e resultados.</aside>
+</section></div>
+<div class="quadro"><section id="cap-01" class="destaque" style="flex-direction:row; align-items:center; gap:72px;">
+<div style="display:flex; flex-direction:column; gap:30px; flex:1;">
+<p class="eyebrow surge" style="--i:0">capítulo 01 de 08</p>
+<p class="surge" style="--i:1; font-family:Geist Mono,monospace; font-size:220px; line-height:0.85; letter-spacing:-0.06em; color:#9bdcff;">01</p>
+<h2 class="surge" style="--i:2; font-size:96px; line-height:1; letter-spacing:-0.05em;">A ideia</h2>
+<p class="subtitulo surge" style="--i:3; max-width:860px;">E se desse para pegar um objeto 3D com a mão, sem óculos de realidade virtual caro?</p>
+
+</div>
+<div class="surge" style="--i:2; width:760px; height:760px; display:flex; align-items:center; justify-content:center;"><img src="img/4e3b673fc917f200d7a58616df6f0aa2.webp" alt="Pessoa usando óculos de realidade virtual em frente a uma tela" style="width:760px; height:640px; object-fit:cover; object-position:30% 50%; border-radius:20px; background:#000; border:1px solid rgb(255 255 255 / 0.12);"></div>
+<aside>Capítulo 1.</aside>
+</section></div>
+<div class="quadro"><section id="ideia" class="escuro">
+<p class="eyebrow">01 · A ideia</p>
+<div style="display:flex; gap:64px; align-items:center; flex:1;">
+<div style="display:flex; flex-direction:column; gap:34px; width:760px;">
+<h2 style="font-size:72px; line-height:1.05; letter-spacing:-0.045em;">Podemos usar as mãos como em um VR em um celular?</h2>
+<p class="subtitulo surge" style="--i:1">Óculos como o Vision Pro e o Quest tem a opção de usar a mão como controle: pinçar para clicar, apontar para mirar.&nbsp;</p>
+</div>
+<div style="flex:1; display:flex; align-items:center; justify-content:center; gap:28px;">
+<div class="surge" style="--i:1; display:flex; flex-direction:column; align-items:center; gap:14px;">
+<img src="img/f3bbe1e4a8a03a76007150a2012926ee.jpg" alt="Apple Vision Pro" style="width:380px; height:320px; object-fit:cover; border-radius:16px; border:1px solid rgb(255 255 255 / 0.12);">
+<p class="pequeno">óculos de US$ 3.499</p></div>
+<p style="color:#9bdcff;font-family:'Geist Mono', 'Courier New', monospace;font-size:72px;font-weight:400;font-style:normal;line-height:1.05;letter-spacing:-2.9px;text-transform:none">→</p>
+<div class="surge" style="--i:2; display:flex; flex-direction:column; align-items:center; gap:14px;">
+<img src="img/5e3413044c757501caed2528aaf10782.jpg" alt="Celular na mão" style="width:380px; height:320px; object-fit:cover; object-position:50% 45%; border-radius:16px; border:1px solid rgb(255 255 255 / 0.12);">
+<p class="pequeno">o celular que já está no bolso</p></div>
+</div>
+</div>
+<aside>Ideia (40 s). Os óculos de realidade mista mostraram que dá para usar as mãos no lugar do controle. A pergunta do projeto: dá para fazer uma versão simples só com uma câmera comum?</aside>
+</section></div>
+<div class="quadro"><section id="cap-02" class="destaque" style="flex-direction:row; align-items:center; gap:72px;">
+<div style="display:flex; flex-direction:column; gap:30px; flex:1;">
+<p class="eyebrow surge" style="--i:0">capítulo 02 de 08</p>
+<p class="surge" style="--i:1; font-family:Geist Mono,monospace; font-size:220px; line-height:0.85; letter-spacing:-0.06em; color:#9bdcff;">02</p>
+<h2 class="surge" style="--i:2; font-size:96px; line-height:1; letter-spacing:-0.05em;">O problema</h2>
+<p class="subtitulo surge" style="--i:3; max-width:860px;">Rastrear a mão hoje exige óculos de milhares de reais.</p>
+
+</div>
+<div class="surge" style="--i:2; width:760px; height:760px; display:flex; align-items:center; justify-content:center;"><div style="display:grid; grid-template-columns:1fr 1fr; gap:18px; width:760px;">
+<img src="img/14d59b9ec76f8815be62abf4bddbe981.webp" alt="Apple Vision Pro" style="width:371px; height:300px; object-fit:cover; object-position:50% 50%; border-radius:20px; background:#000; border:1px solid rgb(255 255 255 / 0.12);"><img src="img/1970da03a2c8a5d02b96897d85cbcfad.jpg" alt="Meta Quest 3" style="width:371px; height:300px; object-fit:cover; object-position:50% 50%; border-radius:20px; background:#000; border:1px solid rgb(255 255 255 / 0.12);">
+<img src="img/b4465b898ecedcef37e8bb35c979e72c.jpg" alt="Microsoft HoloLens 2" style="width:371px; height:300px; object-fit:cover; object-position:50% 50%; border-radius:20px; background:#fff; border:1px solid rgb(255 255 255 / 0.12);"><img src="img/809086b12fc04d69c5127890e64114e4.webp" alt="Google Cardboard" style="width:371px; height:300px; object-fit:cover; object-position:50% 50%; border-radius:20px; background:#fff; border:1px solid rgb(255 255 255 / 0.12);"></div></div>
+<aside>Capítulo 2: custo e alcance.</aside>
+</section></div>
+<div class="quadro"><section id="mercado" class="claro">
+<p class="eyebrow">02 · O problema · alcance</p>
+<h2 class="titulo">Mercado de VR é pequeno</h2>
+<div style="display:flex; gap:72px; align-items:center;">
+<div style="display:flex; flex-direction:column; gap:28px; width:520px;">
+<div class="surge" style="--i:0"><p class="num" style="font-size:104px;">1,26 bi</p><p class="corpo" style="color:#8a8a8a;">celulares vendidos no mundo em 2025</p></div>
+<div class="surge" style="--i:1"><p class="num num-ciano" style="font-size:104px;">14,5 mi</p><p class="corpo" style="color:#8a8a8a;">em volume de aparelhos de realidade extendida previstos para 2025</p></div>
+</div>
+<div class="surge" style="--i:2; display:flex; flex-direction:column; gap:20px; width:420px;">
+<div style="display:grid; grid-template-columns:repeat(11, 22px); gap:10px;"><div style="width:22px; height:22px; border-radius:4px; background:#9bdcff;"></div><div style="width:22px; height:22px; border-radius:4px; background:#27272a;"></div><div style="width:22px; height:22px; border-radius:4px; background:#27272a;"></div><div style="width:22px; height:22px; border-radius:4px; background:#27272a;"></div><div style="width:22px; height:22px; border-radius:4px; background:#27272a;"></div><div style="width:22px; height:22px; border-radius:4px; background:#27272a;"></div><div style="width:22px; height:22px; border-radius:4px; background:#27272a;"></div><div style="width:22px; height:22px; border-radius:4px; background:#27272a;"></div><div style="width:22px; height:22px; border-radius:4px; background:#27272a;"></div><div style="width:22px; height:22px; border-radius:4px; background:#27272a;"></div><div style="width:22px; height:22px; border-radius:4px; background:#27272a;"></div><div style="width:22px; height:22px; border-radius:4px; background:#27272a;"></div><div style="width:22px; height:22px; border-radius:4px; background:#27272a;"></div><div style="width:22px; height:22px; border-radius:4px; background:#27272a;"></div><div style="width:22px; height:22px; border-radius:4px; background:#27272a;"></div><div style="width:22px; height:22px; border-radius:4px; background:#27272a;"></div><div style="width:22px; height:22px; border-radius:4px; background:#27272a;"></div><div style="width:22px; height:22px; border-radius:4px; background:#27272a;"></div><div style="width:22px; height:22px; border-radius:4px; background:#27272a;"></div><div style="width:22px; height:22px; border-radius:4px; background:#27272a;"></div><div style="width:22px; height:22px; border-radius:4px; background:#27272a;"></div><div style="width:22px; height:22px; border-radius:4px; background:#27272a;"></div><div style="width:22px; height:22px; border-radius:4px; background:#27272a;"></div><div style="width:22px; height:22px; border-radius:4px; background:#27272a;"></div><div style="width:22px; height:22px; border-radius:4px; background:#27272a;"></div><div style="width:22px; height:22px; border-radius:4px; background:#27272a;"></div><div style="width:22px; height:22px; border-radius:4px; background:#27272a;"></div><div style="width:22px; height:22px; border-radius:4px; background:#27272a;"></div><div style="width:22px; height:22px; border-radius:4px; background:#27272a;"></div><div style="width:22px; height:22px; border-radius:4px; background:#27272a;"></div><div style="width:22px; height:22px; border-radius:4px; background:#27272a;"></div><div style="width:22px; height:22px; border-radius:4px; background:#27272a;"></div><div style="width:22px; height:22px; border-radius:4px; background:#27272a;"></div><div style="width:22px; height:22px; border-radius:4px; background:#27272a;"></div><div style="width:22px; height:22px; border-radius:4px; background:#27272a;"></div><div style="width:22px; height:22px; border-radius:4px; background:#27272a;"></div><div style="width:22px; height:22px; border-radius:4px; background:#27272a;"></div><div style="width:22px; height:22px; border-radius:4px; background:#27272a;"></div><div style="width:22px; height:22px; border-radius:4px; background:#27272a;"></div><div style="width:22px; height:22px; border-radius:4px; background:#27272a;"></div><div style="width:22px; height:22px; border-radius:4px; background:#27272a;"></div><div style="width:22px; height:22px; border-radius:4px; background:#27272a;"></div><div style="width:22px; height:22px; border-radius:4px; background:#27272a;"></div><div style="width:22px; height:22px; border-radius:4px; background:#27272a;"></div><div style="width:22px; height:22px; border-radius:4px; background:#27272a;"></div><div style="width:22px; height:22px; border-radius:4px; background:#27272a;"></div><div style="width:22px; height:22px; border-radius:4px; background:#27272a;"></div><div style="width:22px; height:22px; border-radius:4px; background:#27272a;"></div><div style="width:22px; height:22px; border-radius:4px; background:#27272a;"></div><div style="width:22px; height:22px; border-radius:4px; background:#27272a;"></div><div style="width:22px; height:22px; border-radius:4px; background:#27272a;"></div><div style="width:22px; height:22px; border-radius:4px; background:#27272a;"></div><div style="width:22px; height:22px; border-radius:4px; background:#27272a;"></div><div style="width:22px; height:22px; border-radius:4px; background:#27272a;"></div><div style="width:22px; height:22px; border-radius:4px; background:#27272a;"></div><div style="width:22px; height:22px; border-radius:4px; background:#27272a;"></div><div style="width:22px; height:22px; border-radius:4px; background:#27272a;"></div><div style="width:22px; height:22px; border-radius:4px; background:#27272a;"></div><div style="width:22px; height:22px; border-radius:4px; background:#27272a;"></div><div style="width:22px; height:22px; border-radius:4px; background:#27272a;"></div><div style="width:22px; height:22px; border-radius:4px; background:#27272a;"></div><div style="width:22px; height:22px; border-radius:4px; background:#27272a;"></div><div style="width:22px; height:22px; border-radius:4px; background:#27272a;"></div><div style="width:22px; height:22px; border-radius:4px; background:#27272a;"></div><div style="width:22px; height:22px; border-radius:4px; background:#27272a;"></div><div style="width:22px; height:22px; border-radius:4px; background:#27272a;"></div><div style="width:22px; height:22px; border-radius:4px; background:#27272a;"></div><div style="width:22px; height:22px; border-radius:4px; background:#27272a;"></div><div style="width:22px; height:22px; border-radius:4px; background:#27272a;"></div><div style="width:22px; height:22px; border-radius:4px; background:#27272a;"></div><div style="width:22px; height:22px; border-radius:4px; background:#27272a;"></div><div style="width:22px; height:22px; border-radius:4px; background:#27272a;"></div><div style="width:22px; height:22px; border-radius:4px; background:#27272a;"></div><div style="width:22px; height:22px; border-radius:4px; background:#27272a;"></div><div style="width:22px; height:22px; border-radius:4px; background:#27272a;"></div><div style="width:22px; height:22px; border-radius:4px; background:#27272a;"></div><div style="width:22px; height:22px; border-radius:4px; background:#27272a;"></div><div style="width:22px; height:22px; border-radius:4px; background:#27272a;"></div><div style="width:22px; height:22px; border-radius:4px; background:#27272a;"></div><div style="width:22px; height:22px; border-radius:4px; background:#27272a;"></div><div style="width:22px; height:22px; border-radius:4px; background:#27272a;"></div><div style="width:22px; height:22px; border-radius:4px; background:#27272a;"></div><div style="width:22px; height:22px; border-radius:4px; background:#27272a;"></div><div style="width:22px; height:22px; border-radius:4px; background:#27272a;"></div><div style="width:22px; height:22px; border-radius:4px; background:#27272a;"></div><div style="width:22px; height:22px; border-radius:4px; background:#27272a;"></div><div style="width:22px; height:22px; border-radius:4px; background:#27272a;"></div><div style="width:22px; height:22px; border-radius:4px; background:#27272a;"></div></div>
+<p class="pequeno">cerca de <b style="color:#f5f5f5;">87 celulares</b> para cada aparelho XR (aproximação)</p>
+</div>
+<div style="display:flex; flex-direction:column; gap:22px; flex:1;">
+<img class="surge" style="--i:3; width:100%; height:200px; object-fit:cover; object-position:50% 35%; border-radius:16px; border:1px solid rgb(255 255 255 / 0.12);" src="img/68c74da5eb914cdbf9fb21088e7570eb.jpg" alt="Celular na mão">
+<div class="card surge" style="--i:3; padding:22px 28px;"><p class="num" style="font-size:64px;">99%</p><p class="corpo" style="font-size:26px; color:#8a8a8a;">dos brasileiros que usam internet acessam pelo celular</p></div>
+<div class="card surge" style="--i:4; padding:22px 28px;"><p class="num" style="font-size:64px;">65%</p><p class="corpo" style="font-size:26px; color:#8a8a8a;">acessam <b>só</b> pelo celular</p></div>
+</div>
+</div>
+<p class="rodape">IDC: celulares, preliminar de jan./2026; XR, previsão de dez./2025 · Cetic.br, TIC Domicílios 2025</p>
+<aside>Problema (40 s). Realidade virtual ainda é nicho e encolheu em 2025; o celular é universal, inclusive nas classes D e E. Se a experiência roda no celular, ela chega a quem não teria um headset.</aside>
+</section></div>
+<div class="quadro"><section id="custo" class="claro">
+<p class="eyebrow">02 · O problema · custo</p>
+<h2 class="titulo">Óculos VR são caros</h2>
+<div style="display:flex; flex-direction:column; gap:18px;">
+<div class="surge" style="--i:0; display:flex; align-items:center; gap:22px;">
+<img src="img/cc629a8238e5f5849ed8f142250b727c.jpg" alt="HoloLens 2" style="width:96px; height:72px; object-fit:cover; border-radius:10px; background:#fff; border:1px solid rgb(255 255 255 / 0.12);">
+<p class="corpo" style="width:290px; font-size:28px; color:#8a8a8a;">HoloLens 2</p>
+<div style="width:900px; height:44px; background:#3f3f46; border-radius:0 8px 8px 0;"></div>
+<p style="font-family:Geist Mono.monospace; font-size:32px; color:#f5f5f5;">US$ 3.500</p></div>
+<div class="surge" style="--i:1; display:flex; align-items:center; gap:22px;">
+<img src="img/622a13fbf88910321a36369cb9edb682.jpg" alt="Apple Vision Pro" style="width:96px; height:72px; object-fit:cover; border-radius:10px; background:#000; border:1px solid rgb(255 255 255 / 0.12);">
+<p class="corpo" style="width:290px; font-size:28px; color:#8a8a8a;">Apple Vision Pro</p>
+<div style="width:900px; height:44px; background:#3f3f46; border-radius:0 8px 8px 0;"></div>
+<p style="font-family:Geist Mono.monospace; font-size:32px; color:#f5f5f5;">US$ 3.499</p></div>
+<div class="surge" style="--i:2; display:flex; align-items:center; gap:22px;">
+<img src="img/1970da03a2c8a5d02b96897d85cbcfad.jpg" alt="Meta Quest 3" style="width:96px; height:72px; object-fit:cover; border-radius:10px; background:#000; border:1px solid rgb(255 255 255 / 0.12);">
+<p class="corpo" style="width:290px; font-size:28px; color:#8a8a8a;">Meta Quest 3</p>
+<div style="width:128px; height:44px; background:#3f3f46; border-radius:0 8px 8px 0;"></div>
+<p style="font-family:Geist Mono.monospace; font-size:32px; color:#f5f5f5;">US$ 499</p></div>
+<div class="surge" style="--i:3; display:flex; align-items:center; gap:22px;">
+<img src="img/a172843ab9368a67e7c29600cca8b3d6.webp" alt="Meta Quest 3S" style="width:96px; height:72px; object-fit:cover; border-radius:10px; background:#000; border:1px solid rgb(255 255 255 / 0.12);">
+<p class="corpo" style="width:290px; font-size:28px; color:#8a8a8a;">Meta Quest 3S</p>
+<div style="width:77px; height:44px; background:#3f3f46; border-radius:0 8px 8px 0;"></div>
+<p style="font-family:Geist Mono.monospace; font-size:32px; color:#f5f5f5;">US$ 299</p></div>
+</div>
+<aside>Problema (40 s). Os aparelhos que rastreiam a mão custam de 20 a 230 vezes um Cardboard. Para uma escola pública, isso tira a tecnologia de cena.</aside>
+</section></div>
+<div class="quadro"><section id="c1e4771a" class="claro">
+<p class="eyebrow">02 · O problema · custo</p>
+<h2 class="titulo">Óculos VR são caros</h2>
+<div style="display:flex; flex-direction:column; gap:18px;">
+<div class="surge" style="--i:0; display:flex; align-items:center; gap:22px;">
+<img src="img/cc629a8238e5f5849ed8f142250b727c.jpg" alt="HoloLens 2" style="width:96px; height:72px; object-fit:cover; border-radius:10px; background:#fff; border:1px solid rgb(255 255 255 / 0.12);">
+<p class="corpo" style="width:290px; font-size:28px; color:#8a8a8a;">HoloLens 2</p>
+<div style="width:900px; height:44px; background:#3f3f46; border-radius:0 8px 8px 0;"></div>
+<p style="font-family:Geist Mono.monospace; font-size:32px; color:#f5f5f5;">US$ 3.500</p></div>
+<div class="surge" style="--i:1; display:flex; align-items:center; gap:22px;">
+<img src="img/622a13fbf88910321a36369cb9edb682.jpg" alt="Apple Vision Pro" style="width:96px; height:72px; object-fit:cover; border-radius:10px; background:#000; border:1px solid rgb(255 255 255 / 0.12);">
+<p class="corpo" style="width:290px; font-size:28px; color:#8a8a8a;">Apple Vision Pro</p>
+<div style="width:900px; height:44px; background:#3f3f46; border-radius:0 8px 8px 0;"></div>
+<p style="font-family:Geist Mono.monospace; font-size:32px; color:#f5f5f5;">US$ 3.499</p></div>
+<div class="surge" style="--i:2; display:flex; align-items:center; gap:22px;">
+<img src="img/1970da03a2c8a5d02b96897d85cbcfad.jpg" alt="Meta Quest 3" style="width:96px; height:72px; object-fit:cover; border-radius:10px; background:#000; border:1px solid rgb(255 255 255 / 0.12);">
+<p class="corpo" style="width:290px; font-size:28px; color:#8a8a8a;">Meta Quest 3</p>
+<div style="width:128px; height:44px; background:#3f3f46; border-radius:0 8px 8px 0;"></div>
+<p style="font-family:Geist Mono.monospace; font-size:32px; color:#f5f5f5;">US$ 499</p></div>
+<div class="surge" style="--i:3; display:flex; align-items:center; gap:22px;">
+<img src="img/a172843ab9368a67e7c29600cca8b3d6.webp" alt="Meta Quest 3S" style="width:96px; height:72px; object-fit:cover; border-radius:10px; background:#000; border:1px solid rgb(255 255 255 / 0.12);">
+<p class="corpo" style="width:290px; font-size:28px; color:#8a8a8a;">Meta Quest 3S</p>
+<div style="width:77px; height:44px; background:#3f3f46; border-radius:0 8px 8px 0;"></div>
+<p style="font-family:Geist Mono.monospace; font-size:32px; color:#f5f5f5;">US$ 299</p></div>
+</div>
+<div class="surge" id="cf57356f" style="--i:4;display:flex;align-items:center;gap:22px;position:absolute;width:1664px;height:72px;box-sizing:border-box;top:683px;left:50%;transform:translateX(-50%)">
+<img src="img/a65ff0b40deff70b705c3ebdfde8614d.jpg" alt="Google Cardboard" style="width:96px; height:72px; object-fit:cover; border-radius:10px; background:#fff; border:1px solid rgb(255 255 255 / 0.12);">
+<p class="corpo" style="width:290px; font-size:28px; color:#f5f5f5;">Google Cardboard</p>
+<div style="width:6px; height:44px; background:#9bdcff; border-radius:0 8px 8px 0;"></div>
+<p style="font-family:Geist Mono.monospace; font-size:32px; color:#9bdcff;">R$ 13,69 até 46,63</p></div>
+<p id="34595a29" style="font-family:Geist Mono.monospace;font-size:32px;color:#9bdcff;position:absolute;top:800px;left:128px;width:416px;font-weight:400;box-sizing:border-box">Opção mais acessível!</p>
+<aside>Problema (40 s). Os aparelhos que rastreiam a mão custam de 20 a 230 vezes um Cardboard. Para uma escola pública, isso tira a tecnologia de cena.</aside>
+</section></div>
+<div class="quadro"><section id="cap-03" class="destaque" style="flex-direction:row; align-items:center; gap:72px;">
+<div style="display:flex; flex-direction:column; gap:30px; flex:1;">
+<p class="eyebrow surge" style="--i:0">capítulo 03 de 08</p>
+<p class="surge" style="--i:1; font-family:Geist Mono,monospace; font-size:220px; line-height:0.85; letter-spacing:-0.06em; color:#9bdcff;">03</p>
+<h2 class="surge" style="--i:2; font-size:96px; line-height:1; letter-spacing:-0.05em;">Possibilidades&nbsp;</h2>
+<p class="subtitulo surge" style="--i:3; max-width:860px;">Ideias, inovação do projeto e público alvo</p>
+
+</div>
+<div class="surge" style="--i:2; width:760px; height:760px; display:flex; align-items:center; justify-content:center;"><div style="display:flex; flex-direction:column; gap:18px;"><img src="img/4e1c353ab473f76ae4adf22f9c694ca9.jpg" alt="Ilustração do Sistema Solar" style="width:760px; height:340px; object-fit:cover; object-position:50% 50%; border-radius:20px; background:#000; border:1px solid rgb(255 255 255 / 0.12);" data-crop="1 50% 30.527%"><img src="img/05a770c4ee6d202275cfae926ea2621c.jpg" alt="Desenho em vista explodida de um cubo de bicicleta com as peças numeradas" style="width:760px; height:300px; object-fit:cover; object-position:50% 50%; border-radius:20px; background:#000; border:1px solid rgb(255 255 255 / 0.12);" data-crop="1 50% 19.654%"></div></div>
+<aside>Capítulo 3.</aside>
+</section></div>
+<div class="quadro"><section id="educacao" class="escuro">
+<p class="eyebrow">03 · Possibilidades · educação</p>
+<div style="display:flex; gap:56px; align-items:center; flex:1;">
+<img class="surge" style="--i:0; width:840px; height:500px; object-fit:cover; border-radius:16px; border:1px solid rgb(255 255 255 / 0.12);" src="img/4a8af166c4b75603c0bcdd4fd84c1c2e.jpg" alt="Ilustração do Sistema Solar com as órbitas dos planetas">
+<div style="display:flex; flex-direction:column; gap:26px; flex:1;">
+<h2 style="font-size:56px; line-height:1.1; letter-spacing:-0.04em;">Aprender interagindo</h2>
+<p class="corpo surge" style="--i:1"><b>Aprendizagem ativa</b><br><span style="color:#8a8a8a">Interagir com objetos prende mais a atenção que olhar uma figura</span></p>
+<p class="corpo surge" style="--i:2"><b>Curiosidade na hora</b><br><span style="color:#8a8a8a">mirar e um sistema solar, frutas ou animais mostram o nome e um fato curto, lido em voz alta</span></p>
+<p class="corpo surge" style="--i:3"><b>Barato</b><br><span style="color:#8a8a8a">um celular comum, um Cardboard de papelão ou a webcam da escola</span></p>
+</div></div>
+<aside>Público infantil: um primeiro contato concreto, não substituir a aula.</aside>
+</section></div>
+<div class="quadro"><section id="engenharia" class="escuro">
+<p class="eyebrow">03 · Possibilidades · engenharia</p>
+<div style="display:flex; gap:56px; align-items:center; flex:1;">
+<div class="surge" style="--i:0; display:flex; flex-direction:column; gap:16px; width:840px;"><img src="img/357956280f2e7d35a815e2e6013015ff.jpg" alt="Desenho em vista explodida de um cubo de bicicleta de 3 marchas, com 45 peças numeradas" data-crop="1 50% 31.999%" style="width:840px;background:#000;border-radius:16px;border:1px solid rgb(255 255 255 / 0.12);height:323px;box-sizing:border-box;flex:0 0 auto"><img src="img/ee9a94f8a0270a875d89a6f938ded292.png" alt="Engrenagens de latão" data-crop="1 50% 26.006%" style="width:840px;object-fit:cover;object-position:50% 45%;border-radius:16px;border:1px solid rgb(255 255 255 / 0.12);transform:translate(0, -1px);height:298px;box-sizing:border-box;flex:0 0 auto"></div>
+<div style="display:flex; flex-direction:column; gap:26px; flex:1;">
+<h2 style="font-size:56px; line-height:1.1; letter-spacing:-0.04em;">Ver o que fica por dentro</h2>
+<p class="corpo surge" style="--i:1"><b>Vista explodida</b><br><span style="color:#8a8a8a">afastar as duas mãos abrem ativa a vista explodida</span></p>
+<p class="corpo surge" style="--i:2"><b>Peça por peça</b><br><span style="color:#8a8a8a">mirar uma peça mostra o nome e a função dela</span></p>
+<p class="corpo surge" style="--i:3"><b>Sem desmontar nada</b><br><span style="color:#8a8a8a">permite visualizar a estrutura interna por completo antes de iniciar qualquer reparo ou manutenção.</span></p>
+</div></div>
+<aside>A vista explodida é o jeito clássico de mostrar como peças se encaixam; o app faz isso com as mãos. Reforçar: é material didático.</aside>
+</section></div>
+<div class="quadro"><section id="cap-04" class="destaque" style="flex-direction:row; align-items:center; gap:72px;">
+<div style="display:flex; flex-direction:column; gap:30px; flex:1;">
+<p class="eyebrow surge" style="--i:0">capítulo 04 de 08</p>
+<p class="surge" style="--i:1; font-family:Geist Mono,monospace; font-size:220px; line-height:0.85; letter-spacing:-0.06em; color:#9bdcff;">04</p>
+<h2 class="surge" style="--i:2; font-size:96px; line-height:1; letter-spacing:-0.05em;">Os dados</h2>
+<p class="subtitulo surge" style="--i:3; max-width:860px;">A maior base pública de gestos de mão</p>
+
+</div>
+<div class="surge" style="--i:2; width:760px; height:760px; display:flex; align-items:center; justify-content:center;"><img src="img/11fbfd8c5391d447fbe25f8bbf83bbc7.png" alt="Esqueletos de 21 pontos de quatro gestos" style="width:1042px;height:283px;transform:translate(-141px, -83px);box-sizing:border-box;flex:0 0 auto"></div>
+<aside>Capítulo 4.</aside>
+</section></div>
+<div class="quadro"><section id="dados" class="claro" style="padding:96px 128px 88px; gap:0;">
+<p class="eyebrow">04 · Os dados · HaGRIDv2</p>
+<h2 class="titulo" style="font-size:64px; margin-top:20px;">Dataset HaGRIDv2</h2>
+<div style="display:flex; gap:28px; margin-top:40px; height:540px;">
+<figure class="surge" style="--i:0; margin:0; position:relative; flex:0 0 990px; height:540px; border-radius:16px; overflow:hidden; background:#fff;">
+<img src="img/e1e7dc45058cc85ee68450d4d6c77eca.webp" alt="Grade com os 33 gestos da HaGRIDv2, como call, fist, palm, one, ok e grip; os 15 gestos novos da versão 2 estão destacados em vermelho" style="width:100%; height:100%; object-fit:contain; display:block;">
+</figure>
+<figure class="surge" style="--i:1; margin:0; position:relative; flex:1; height:540px; border-radius:16px; overflow:hidden; background:#e9ecea;">
+<img src="img/832e1b69944530e095408b35eb3bc5fb.webp" alt="Mão aberta com caixa verde, rótulo palm e os 21 pontos ligados por linhas" style="position:absolute; inset:0; width:100%; height:100%; max-width:none; object-fit:cover; object-position:80% 45%; display:block;">
+<figcaption style="position:absolute; left:16px; bottom:16px; font-family:'Geist Mono',monospace; font-size:20px; color:#f5f5f5; background:rgb(0 0 0 / 0.72); padding:8px 14px; border-radius:999px;">caixa + gesto + 21 pontos</figcaption>
+</figure>
+</div>
+<div class="surge" style="--i:2; display:flex; margin-top:44px;">
+<div style="flex:1; border-left:2px solid var(--acento); padding-left:24px;"><p class="num" style="font-size:56px;">1,08 mi</p><p class="pequeno" style="margin-top:6px;">imagens Full HD</p></div>
+<div style="flex:1; border-left:1px solid var(--borda-forte); padding-left:24px;"><p class="num" style="font-size:56px;">65.977</p><p class="pequeno" style="margin-top:6px;">pessoas diferentes</p></div>
+<div style="flex:1; border-left:1px solid var(--borda-forte); padding-left:24px;"><p class="num" style="font-size:56px;">33</p><p class="pequeno" style="margin-top:6px;">gestos</p></div>
+<div style="flex:1; border-left:1px solid var(--borda-forte); padding-left:24px;"><p class="num num-ciano" style="font-size:56px;">40.456</p><p class="pequeno" style="margin-top:6px;">mãos&nbsp;</p></div>
+</div>
+<aside>HaGRID = HAnd Gesture Recognition Image Dataset, da SberDevices; a v2 saiu no fim de 2024 com 15 gestos novos (os em vermelho, alguns com as duas mãos) e a classe no_gesture. Cada mão vem com caixa, gesto, mão dominante e os 21 pontos do MediaPipe. Baixamos só o arquivo de anotações (719 MB), não as imagens: 40.456 mãos de 11.343 pessoas. Mapeamento: palm e stop → ABERTA; fist → PUNHO; grip e ok → PINÇA; one → APONTAR; no_gesture + 14 outros → OUTRO.</aside>
+</section></div>
+<div class="quadro"><section id="rotulos" class="claro" style="flex-direction:row; gap:72px; align-items:center;">
+<img class="figura" style="width:660px; height:824px;" src="img/a04f4fb1e10b2d5ce3037d3ad5694b80.png" alt="Esqueletos de mãos da HaGRID por classe: palm e stop abertas, fist fechada, grip e ok com polegar e indicador encostados, one com o indicador esticado">
+<div style="display:flex; flex-direction:column; gap:22px; flex:1;">
+<p class="eyebrow">04 · Os dados · preparação</p>
+<h2 style="font-size:60px; line-height:1.1;">Antes de treinar, olhamos os dados</h2>
+<div style="display:flex; flex-direction:column; gap:26px; margin-top:12px;">
+<div class="surge" style="--i:0; display:flex; gap:22px;"><p class="num num-ciano" style="font-size:32px; line-height:1.3;">01</p><div><p class="corpo" style="font-size:30px; font-weight:600;">Cada gesto é o que diz ser?</p><p class="pequeno" style="font-size:24px;">Desenhamos as mãos de cada classe, como na figura ao lado.</p></div></div>
+<div class="surge" style="--i:1; display:flex; gap:22px;"><p class="num num-ciano" style="font-size:32px; line-height:1.3;">02</p><div><p class="corpo" style="font-size:30px; font-weight:600;">Faltam informações nas fotos</p><p class="pequeno" style="font-size:24px;">Os pontos não têm profundidade e não sabemos o tamanho das fotos. Por isso criamos cópias de cada mão espelhadas, esticadas e giradas.</p></div></div>
+<div class="surge" style="--i:2; display:flex; gap:22px;"><p class="num num-ciano" style="font-size:32px; line-height:1.3;">03</p><div><p class="corpo" style="font-size:30px; font-weight:600;">Profundidade: Perto e longe</p><p class="pequeno" style="font-size:24px;">Colocamos o pulso no centro e deixamos toda mão do mesmo tamanho.</p></div></div>
+</div>
+</div>
+<aside>Mostrar a figura: mediana e exemplos de cada classe. Explicar por que o aumento de dados: a HaGRID não informa a proporção das imagens, então ensinamos o modelo a não depender dela.</aside>
+</section></div>
+<div class="quadro"><section id="limites-dados" class="claro">
+<p class="eyebrow">04 · Os dados · limitações</p>
+<h2 class="titulo">O que o dataset não tem</h2>
+<div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:24px;">
+<div class="card surge" style="--i:0;translate:0 81px"><h3>Sem profundidade</h3><p class="corpo">As mãos vêm “achatadas”: sabemos onde cada ponto está na foto, mas não a que distância da câmera.</p></div>
+<div class="card surge" style="--i:1;border-color:var(--acento);translate:0 81px"><h3 style="color:var(--acento);">Só a palma, de frente</h3><p style="flex:0 0 auto; font-family:Inter, Arial, sans-serif; font-size:27px; line-height:1.45; margin:0" class="corpo">Nas fotos, a pessoa mostra a palma para a câmera. No VR, iremos ver <span style="color:#f5f5f5"><b>as costas da mão,</b></span> logo para o modelo, é praticamente outra mão.</p></div>
+<div class="card surge" style="--i:2;translate:0 81px"><h3>Uma mão por pessoa</h3><p class="corpo">Quase sempre há só uma foto de cada pessoa. Isso é bom: ninguém aparece no treino e no teste ao mesmo tempo.</p></div>
+</div>
+<aside>Limitações (40 s). A segunda (câmera de frente) é a mais importante: é ela que derruba o modelo no uso real e motiva a coleta própria, mais adiante. Se perguntarem do viés: F1 de 0,989 a 0,994 entre os grupos.</aside>
+</section></div>
+<div class="quadro"><section id="cap-05" class="destaque" style="flex-direction:row; align-items:center; gap:72px;">
+<div style="display:flex; flex-direction:column; gap:30px; flex:1;">
+<p class="eyebrow surge" style="--i:0">capítulo 05 de 08</p>
+<p class="surge" style="--i:1; font-family:Geist Mono,monospace; font-size:220px; line-height:0.85; letter-spacing:-0.06em; color:#9bdcff;">05</p>
+<h2 class="surge" style="--i:2; font-size:96px; line-height:1; letter-spacing:-0.05em;">O modelo</h2>
+<p class="subtitulo surge" style="--i:3; max-width:860px;">Dois treinos: primeiro com a HaGRID, depois com dados coletados por nós.</p>
+<div class="surge" style="--i:4; display:flex; gap:8px; flex-wrap:wrap; max-width:900px;"><span style="font-family:Geist Mono,monospace; font-size:20px; padding:6px 16px; border-radius:999px; border:1px solid rgb(255 255 255 / 0.28); color:#9bdcff;">ideia</span><span style="font-family:Geist Mono,monospace; font-size:20px; padding:6px 16px; border-radius:999px; border:1px solid rgb(255 255 255 / 0.28); color:#f5f5f5;">treino</span><span style="font-family:Geist Mono,monospace; font-size:20px; padding:6px 16px; border-radius:999px; border:1px solid rgb(255 255 255 / 0.28); color:#f5f5f5;">resultados</span><span style="color:#5c5c5c; font-size:24px;">↻</span><span style="font-family:Geist Mono,monospace; font-size:20px; padding:6px 16px; border-radius:999px; border:1px solid rgb(255 255 255 / 0.28); color:#9bdcff;">ideia</span><span style="font-family:Geist Mono,monospace; font-size:20px; padding:6px 16px; border-radius:999px; border:1px solid rgb(255 255 255 / 0.28); color:#f5f5f5;">treino</span><span style="font-family:Geist Mono,monospace; font-size:20px; padding:6px 16px; border-radius:999px; border:1px solid rgb(255 255 255 / 0.28); color:#f5f5f5;">resultados</span></div>
+</div>
+<div class="surge" style="--i:2; width:760px; height:760px; display:flex; align-items:center; justify-content:center;"><svg viewBox="0 0 700 560" width="700" height="560" xmlns="http://www.w3.org/2000/svg" style="background:#f5f5f5;border-radius:40px;width:780px;height:669px;flex:0 0 auto;transform:translate(-40px, -54px);box-sizing:border-box;opacity:1"><line x1="90" y1="70" x2="280" y2="110" stroke="#3f3f46" stroke-width="1"/><line x1="90" y1="70" x2="280" y2="190" stroke="#3f3f46" stroke-width="1"/><line x1="90" y1="70" x2="280" y2="270" stroke="#3f3f46" stroke-width="1"/><line x1="90" y1="70" x2="280" y2="350" stroke="#3f3f46" stroke-width="1"/><line x1="90" y1="70" x2="280" y2="430" stroke="#3f3f46" stroke-width="1"/><line x1="90" y1="150" x2="280" y2="110" stroke="#3f3f46" stroke-width="1"/><line x1="90" y1="150" x2="280" y2="190" stroke="#3f3f46" stroke-width="1"/><line x1="90" y1="150" x2="280" y2="270" stroke="#3f3f46" stroke-width="1"/><line x1="90" y1="150" x2="280" y2="350" stroke="#3f3f46" stroke-width="1"/><line x1="90" y1="150" x2="280" y2="430" stroke="#3f3f46" stroke-width="1"/><line x1="90" y1="230" x2="280" y2="110" stroke="#3f3f46" stroke-width="1"/><line x1="90" y1="230" x2="280" y2="190" stroke="#3f3f46" stroke-width="1"/><line x1="90" y1="230" x2="280" y2="270" stroke="#3f3f46" stroke-width="1"/><line x1="90" y1="230" x2="280" y2="350" stroke="#3f3f46" stroke-width="1"/><line x1="90" y1="230" x2="280" y2="430" stroke="#3f3f46" stroke-width="1"/><line x1="90" y1="310" x2="280" y2="110" stroke="#3f3f46" stroke-width="1"/><line x1="90" y1="310" x2="280" y2="190" stroke="#3f3f46" stroke-width="1"/><line x1="90" y1="310" x2="280" y2="270" stroke="#3f3f46" stroke-width="1"/><line x1="90" y1="310" x2="280" y2="350" stroke="#3f3f46" stroke-width="1"/><line x1="90" y1="310" x2="280" y2="430" stroke="#3f3f46" stroke-width="1"/><line x1="90" y1="390" x2="280" y2="110" stroke="#3f3f46" stroke-width="1"/><line x1="90" y1="390" x2="280" y2="190" stroke="#3f3f46" stroke-width="1"/><line x1="90" y1="390" x2="280" y2="270" stroke="#3f3f46" stroke-width="1"/><line x1="90" y1="390" x2="280" y2="350" stroke="#3f3f46" stroke-width="1"/><line x1="90" y1="390" x2="280" y2="430" stroke="#3f3f46" stroke-width="1"/><line x1="90" y1="470" x2="280" y2="110" stroke="#3f3f46" stroke-width="1"/><line x1="90" y1="470" x2="280" y2="190" stroke="#3f3f46" stroke-width="1"/><line x1="90" y1="470" x2="280" y2="270" stroke="#3f3f46" stroke-width="1"/><line x1="90" y1="470" x2="280" y2="350" stroke="#3f3f46" stroke-width="1"/><line x1="90" y1="470" x2="280" y2="430" stroke="#3f3f46" stroke-width="1"/><line x1="280" y1="110" x2="470" y2="150" stroke="#3f3f46" stroke-width="1"/><line x1="280" y1="110" x2="470" y2="230" stroke="#3f3f46" stroke-width="1"/><line x1="280" y1="110" x2="470" y2="310" stroke="#3f3f46" stroke-width="1"/><line x1="280" y1="110" x2="470" y2="390" stroke="#3f3f46" stroke-width="1"/><line x1="280" y1="190" x2="470" y2="150" stroke="#3f3f46" stroke-width="1"/><line x1="280" y1="190" x2="470" y2="230" stroke="#3f3f46" stroke-width="1"/><line x1="280" y1="190" x2="470" y2="310" stroke="#3f3f46" stroke-width="1"/><line x1="280" y1="190" x2="470" y2="390" stroke="#3f3f46" stroke-width="1"/><line x1="280" y1="270" x2="470" y2="150" stroke="#3f3f46" stroke-width="1"/><line x1="280" y1="270" x2="470" y2="230" stroke="#3f3f46" stroke-width="1"/><line x1="280" y1="270" x2="470" y2="310" stroke="#3f3f46" stroke-width="1"/><line x1="280" y1="270" x2="470" y2="390" stroke="#3f3f46" stroke-width="1"/><line x1="280" y1="350" x2="470" y2="150" stroke="#3f3f46" stroke-width="1"/><line x1="280" y1="350" x2="470" y2="230" stroke="#3f3f46" stroke-width="1"/><line x1="280" y1="350" x2="470" y2="310" stroke="#3f3f46" stroke-width="1"/><line x1="280" y1="350" x2="470" y2="390" stroke="#3f3f46" stroke-width="1"/><line x1="280" y1="430" x2="470" y2="150" stroke="#3f3f46" stroke-width="1"/><line x1="280" y1="430" x2="470" y2="230" stroke="#3f3f46" stroke-width="1"/><line x1="280" y1="430" x2="470" y2="310" stroke="#3f3f46" stroke-width="1"/><line x1="280" y1="430" x2="470" y2="390" stroke="#3f3f46" stroke-width="1"/><line x1="470" y1="150" x2="630" y2="190" stroke="#3f3f46" stroke-width="1"/><line x1="470" y1="150" x2="630" y2="270" stroke="#3f3f46" stroke-width="1"/><line x1="470" y1="150" x2="630" y2="350" stroke="#3f3f46" stroke-width="1"/><line x1="470" y1="230" x2="630" y2="190" stroke="#3f3f46" stroke-width="1"/><line x1="470" y1="230" x2="630" y2="270" stroke="#3f3f46" stroke-width="1"/><line x1="470" y1="230" x2="630" y2="350" stroke="#3f3f46" stroke-width="1"/><line x1="470" y1="310" x2="630" y2="190" stroke="#3f3f46" stroke-width="1"/><line x1="470" y1="310" x2="630" y2="270" stroke="#3f3f46" stroke-width="1"/><line x1="470" y1="310" x2="630" y2="350" stroke="#3f3f46" stroke-width="1"/><line x1="470" y1="390" x2="630" y2="190" stroke="#3f3f46" stroke-width="1"/><line x1="470" y1="390" x2="630" y2="270" stroke="#3f3f46" stroke-width="1"/><line x1="470" y1="390" x2="630" y2="350" stroke="#3f3f46" stroke-width="1"/><circle cx="90" cy="70" r="22" fill="#0d0d0d" stroke="#71717a" stroke-width="3"/><circle cx="90" cy="150" r="22" fill="#0d0d0d" stroke="#71717a" stroke-width="3"/><circle cx="90" cy="230" r="22" fill="#0d0d0d" stroke="#71717a" stroke-width="3"/><circle cx="90" cy="310" r="22" fill="#0d0d0d" stroke="#71717a" stroke-width="3"/><circle cx="90" cy="390" r="22" fill="#0d0d0d" stroke="#71717a" stroke-width="3"/><circle cx="90" cy="470" r="22" fill="#0d0d0d" stroke="#71717a" stroke-width="3"/><circle cx="280" cy="110" r="22" fill="#0d0d0d" stroke="#71717a" stroke-width="3"/><circle cx="280" cy="190" r="22" fill="#0d0d0d" stroke="#71717a" stroke-width="3"/><circle cx="280" cy="270" r="22" fill="#0d0d0d" stroke="#71717a" stroke-width="3"/><circle cx="280" cy="350" r="22" fill="#0d0d0d" stroke="#71717a" stroke-width="3"/><circle cx="280" cy="430" r="22" fill="#0d0d0d" stroke="#71717a" stroke-width="3"/><circle cx="470" cy="150" r="22" fill="#0d0d0d" stroke="#71717a" stroke-width="3"/><circle cx="470" cy="230" r="22" fill="#0d0d0d" stroke="#71717a" stroke-width="3"/><circle cx="470" cy="310" r="22" fill="#0d0d0d" stroke="#71717a" stroke-width="3"/><circle cx="470" cy="390" r="22" fill="#0d0d0d" stroke="#71717a" stroke-width="3"/><circle cx="630" cy="190" r="22" fill="#0b2633" stroke="#9bdcff" stroke-width="3"/><circle cx="630" cy="270" r="22" fill="#0b2633" stroke="#9bdcff" stroke-width="3"/><circle cx="630" cy="350" r="22" fill="#0b2633" stroke="#9bdcff" stroke-width="3"/><text x="90" y="530" fill="#8a8a8a" font-family="Geist Mono, monospace" font-size="24" text-anchor="middle">42</text><text x="280" y="530" fill="#8a8a8a" font-family="Geist Mono, monospace" font-size="24" text-anchor="middle">64</text><text x="470" y="530" fill="#8a8a8a" font-family="Geist Mono, monospace" font-size="24" text-anchor="middle">32</text><text x="630" y="530" fill="#9bdcff" font-family="Geist Mono, monospace" font-size="24" text-anchor="middle">5</text></svg></div>
+<aside>Capítulo 5: o modelo contado em ciclos.</aside>
+</section></div>
+<div class="quadro"><section id="m-ideia" data-flat style="display:flex; flex-direction:column; gap:28px; padding:120px 128px 88px; background:#000000">
+  <div style="position:absolute; top:52px; right:128px; display:flex; flex-direction:row; gap:8px; align-items:center">
+    <p style="padding:5px 14px; font-family:'Geist Mono', monospace; font-size:18px; line-height:1.2; color:#000000; background:#9bdcff; border:1px solid #9bdcff; border-radius:256px">ideia</p>
+    <p style="padding:5px 14px; font-family:'Geist Mono', monospace; font-size:18px; line-height:1.2; color:#5c5c5c; border:1px solid #ffffff1a; border-radius:256px">treino</p>
+    <p style="padding:5px 14px; font-family:'Geist Mono', monospace; font-size:18px; line-height:1.2; color:#5c5c5c; border:1px solid #ffffff1a; border-radius:256px">resultados</p>
+    <p style="width:18px; height:2px; font-family:Inter, Arial, sans-serif; line-height:1.2; color:#f5f5f5; background:#3f3f46"></p>
+    <p style="font-family:'Geist Mono', monospace; font-size:18px; line-height:1.2; color:#5c5c5c">2ª volta</p>
+    <p style="padding:5px 14px; font-family:'Geist Mono', monospace; font-size:18px; line-height:1.2; color:#5c5c5c; border:1px solid #ffffff1a; border-radius:256px">ideia</p>
+    <p style="padding:5px 14px; font-family:'Geist Mono', monospace; font-size:18px; line-height:1.2; color:#5c5c5c; border:1px solid #ffffff1a; border-radius:256px">treino</p>
+    <p style="padding:5px 14px; font-family:'Geist Mono', monospace; font-size:18px; line-height:1.2; color:#5c5c5c; border:1px solid #ffffff1a; border-radius:256px">resultados</p>
+  </div>
+  <p style="flex:0 0 auto; font-family:'Geist Mono', 'Courier New', monospace; font-size:26px; font-weight:400; line-height:1.2; letter-spacing:6.5px; text-transform:lowercase; color:#8a8a8a">05 · O modelo · ideia</p>
+  <h2 style="flex:0 0 auto; font-family:'Geist Mono', 'Courier New', monospace; font-size:72px; font-weight:400; line-height:1.05; letter-spacing:-2.9px; color:#f5f5f5">Ideia: não olhar a foto, olhar os pontos</h2>
+  <img src="img/11fbfd8c5391d447fbe25f8bbf83bbc7.png" alt="Esqueletos de 21 pontos dos gestos ABERTA, PUNHO, PINÇA e APONTAR" style="width:1664px; height:400px; flex:0 0 auto; background:#000000; border-radius:12px; object-fit:contain; opacity:1">
+  <div style="display:flex; flex-direction:row; gap:28px; flex:0 0 auto">
+    <div style="display:flex; flex-direction:column; gap:10px; flex:1; padding:32px 36px; background:#0d0d0d; border:1px solid #ffffff1f; border-radius:16px">
+      <p style="font-family:'Geist Mono', monospace; font-size:22px; line-height:1.2; color:#9bdcff">01 · MediaPipe</p>
+      <p style="font-family:'Geist Mono', monospace; font-size:32px; line-height:1.2; letter-spacing:-1px; color:#f5f5f5">O que é MediaPipe?</p>
+      <p style="font-family:Inter, Arial, sans-serif; font-size:25px; line-height:1.45; color:#8a8a8a">Ferramenta gratuita do Google que acha a mão na imagem e marca <span style="color:#f5f5f5"><b>21 pontos</b></span>: pulso, juntas e pontas dos dedos.</p>
+    </div>
+    <div style="display:flex; flex-direction:column; gap:10px; flex:1; padding:32px 36px; background:#0d0d0d; border:1px solid #9bdcff; border-radius:16px">
+      <p style="font-family:'Geist Mono', monospace; font-size:22px; line-height:1.2; color:#9bdcff">02 · o nosso modelo</p>
+      <p style="font-family:'Geist Mono', monospace; font-size:32px; line-height:1.2; letter-spacing:-1px; color:#f5f5f5">Os pontos viram gesto</p>
+      <p style="font-family:Inter, Arial, sans-serif; font-size:25px; line-height:1.45; color:#8a8a8a">Recebe só esses pontos, não a foto, e diz qual é o gesto: aberta, punho, pinça ou apontar.</p>
+    </div>
+    <div style="display:flex; flex-direction:column; gap:10px; flex:1; padding:32px 36px; background:#0d0d0d; border:1px solid #ffffff1f; border-radius:16px">
+      <p style="font-family:'Geist Mono', monospace; font-size:22px; line-height:1.2; color:#9bdcff">03 · por que assim</p>
+      <p style="font-family:'Geist Mono', monospace; font-size:32px; line-height:1.2; letter-spacing:-1px; color:#f5f5f5">Leve e privado</p>
+      <p style="font-family:Inter, Arial, sans-serif; font-size:25px; line-height:1.45; color:#8a8a8a">Poucos números em vez de milhões de pixels: roda rápido no celular, e a imagem nunca sai do aparelho.</p>
+    </div>
+  </div>
+  <aside>Estudo (40 s). Não treinamos visão computacional do zero: o MediaPipe acha os pontos, e o nosso modelo só decide o gesto. Antes de entrar no modelo, os pontos são centralizados no pulso e ajustados ao tamanho da mão, para que perto ou longe dê o mesmo resultado.</aside>
+</section></div>
+<div class="quadro"><section id="m-fluxo" class="escuro" style="gap:0; padding:120px 128px 80px;">
+<div style="position:absolute; top:52px; right:128px; display:flex; gap:8px; align-items:center;"><span style="font-family:Geist Mono,monospace; font-size:18px; padding:5px 14px; border-radius:999px; border:1px solid; background:#9bdcff; color:#000; border-color:#9bdcff;">ideia</span><span style="font-family:Geist Mono,monospace; font-size:18px; padding:5px 14px; border-radius:999px; border:1px solid; color:#5c5c5c; border-color:rgb(255 255 255 / 0.1);">treino</span><span style="font-family:Geist Mono,monospace; font-size:18px; padding:5px 14px; border-radius:999px; border:1px solid; color:#5c5c5c; border-color:rgb(255 255 255 / 0.1);">resultados</span><span style="width:18px; height:2px; background:#3f3f46;"></span><span style="font-family:Geist Mono,monospace; font-size:18px; color:#5c5c5c;">2ª volta</span><span style="font-family:Geist Mono,monospace; font-size:18px; padding:5px 14px; border-radius:999px; border:1px solid; color:#5c5c5c; border-color:rgb(255 255 255 / 0.1);">ideia</span><span style="font-family:Geist Mono,monospace; font-size:18px; padding:5px 14px; border-radius:999px; border:1px solid; color:#5c5c5c; border-color:rgb(255 255 255 / 0.1);">treino</span><span style="font-family:Geist Mono,monospace; font-size:18px; padding:5px 14px; border-radius:999px; border:1px solid; color:#5c5c5c; border-color:rgb(255 255 255 / 0.1);">resultados</span></div>
+<p class="eyebrow">05 · O modelo · ideia</p>
+<h2 class="titulo" style="font-size:60px; margin-top:16px;">Onde entra o MediaPipe?</h2>
+<p class="subtitulo" style="font-size:27px; margin-top:12px;">Ele aparece duas vezes. O modelo visualiza os 21 pontos.</p>
+<div style="display:flex; flex-direction:column; gap:14px; margin-top:44px;">
+<p class="surge" style="--i:1; font-family:Geist Mono,monospace; font-size:22px; letter-spacing:0.12em; color:#f5f5f5; text-transform:uppercase;">Treino <span style="color:#5c5c5c; text-transform:none; letter-spacing:0;">· uma vez, no PC</span></p>
+<div class="surge" style="--i:0; display:flex; gap:12px; font-family:Geist Mono,monospace; font-size:18px; color:#8a8a8a;"><div style="flex:3; border-top:1px solid #3f3f46; padding-top:8px; margin-right:24px;">feito pela HaGRID</div><div style="flex:3; border-top:1px solid #9bdcff; padding-top:8px; color:#9bdcff;">feito por mim</div></div>
+<div class="surge" style="--i:2"><div style="display:flex; gap:12px; align-items:stretch;"><div style="flex:1 1 0; min-width:0; min-height:132px; box-sizing:border-box; padding:18px 18px; border-radius:14px; border:1px solid rgb(255 255 255 / 0.14); background:#0d0d0d; opacity:0.55; display:flex; flex-direction:column; gap:6px;"><p style="font-family:Geist Mono,monospace; font-size:24px; line-height:1.15; color:#f5f5f5; letter-spacing:-0.02em;">Fotos</p><p style="font-size:19px; line-height:1.35; color:#8a8a8a;">1 milhão de fotos da HaGRIDv2</p></div><p style="flex:0 0 auto; align-self:center; font-size:28px; color:#5c5c5c;">→</p><div style="flex:1 1 0; min-width:0; min-height:132px; box-sizing:border-box; padding:18px 18px; border-radius:14px; border:1px solid #9bdcff; background:rgb(155 220 255 / 0.08); opacity:1; display:flex; flex-direction:column; gap:6px;"><p style="font-family:Geist Mono,monospace; font-size:24px; line-height:1.15; color:#9bdcff; letter-spacing:-0.02em;">MediaPipe</p><p style="font-size:19px; line-height:1.35; color:#8a8a8a;">rodado pelos <b style='color:#f5f5f5'>autores da HaGRID</b>, não por nós</p></div><p style="flex:0 0 auto; align-self:center; font-size:28px; color:#5c5c5c;">→</p><div style="flex:1 1 0; min-width:0; min-height:132px; box-sizing:border-box; padding:18px 18px; border-radius:14px; border:1px solid rgb(255 255 255 / 0.14); background:#0d0d0d; opacity:1; display:flex; flex-direction:column; gap:6px;"><p style="font-family:Geist Mono,monospace; font-size:24px; line-height:1.15; color:#f5f5f5; letter-spacing:-0.02em;">Anotações</p><p style="font-size:19px; line-height:1.35; color:#8a8a8a;">21 pontos + gesto de cada mão. <b style='color:#f5f5f5'>Baixamos só isto</b> (719 MB)</p></div><p style="flex:0 0 auto; align-self:center; font-size:28px; color:#5c5c5c;">→</p><div style="flex:1 1 0; min-width:0; min-height:132px; box-sizing:border-box; padding:18px 18px; border-radius:14px; border:1px solid rgb(255 255 255 / 0.14); background:#0d0d0d; opacity:1; display:flex; flex-direction:column; gap:6px;"><p style="font-family:Geist Mono,monospace; font-size:24px; line-height:1.15; color:#f5f5f5; letter-spacing:-0.02em;">Preparar</p><p style="font-size:19px; line-height:1.35; color:#8a8a8a;">pulso no centro, mesmo tamanho, cópias giradas</p></div><p style="flex:0 0 auto; align-self:center; font-size:28px; color:#5c5c5c;">→</p><div style="flex:1 1 0; min-width:0; min-height:132px; box-sizing:border-box; padding:18px 18px; border-radius:14px; border:1px solid rgb(255 255 255 / 0.14); background:#0d0d0d; opacity:1; display:flex; flex-direction:column; gap:6px;"><p style="font-family:Geist Mono,monospace; font-size:24px; line-height:1.15; color:#f5f5f5; letter-spacing:-0.02em;">Treinar</p><p style="font-size:19px; line-height:1.35; color:#8a8a8a;">rede neural pequena (MLP), em Python</p></div><p style="flex:0 0 auto; align-self:center; font-size:28px; color:#5c5c5c;">→</p><div style="flex:1 1 0; min-width:0; min-height:132px; box-sizing:border-box; padding:18px 18px; border-radius:14px; border:1px solid rgb(255 255 255 / 0.14); background:#0d0d0d; opacity:1; display:flex; flex-direction:column; gap:6px;"><p style="font-family:Geist Mono,monospace; font-size:24px; line-height:1.15; color:#f5f5f5; letter-spacing:-0.02em;">Arquivo</p><p style="font-size:19px; line-height:1.35; color:#8a8a8a;">modelo_gestos.json: os pesos da rede</p></div></div></div>
+</div>
+<div class="surge" style="--i:3; display:flex; justify-content:flex-end; padding-right:110px; margin-top:10px;">
+<p style="font-family:Geist Mono,monospace; font-size:19px; color:#9bdcff;">↓ output é o modelo_gestos.json</p></div>
+<div style="display:flex; flex-direction:column; gap:14px; margin-top:6px;">
+<p class="surge" style="--i:4; font-family:Geist Mono,monospace; font-size:22px; letter-spacing:0.12em; color:#f5f5f5; text-transform:uppercase;">Uso <span style="color:#5c5c5c; text-transform:none; letter-spacing:0;">· ao vivo COM CÂMERA</span></p>
+<div class="surge" style="--i:5"><div style="display:flex; gap:12px; align-items:stretch;"><div style="flex:1 1 0; min-width:0; min-height:132px; box-sizing:border-box; padding:18px 18px; border-radius:14px; border:1px solid rgb(255 255 255 / 0.14); background:#0d0d0d; opacity:1; display:flex; flex-direction:column; gap:6px;"><p style="font-family:Geist Mono,monospace; font-size:24px; line-height:1.15; color:#f5f5f5; letter-spacing:-0.02em;">Câmera</p><p style="font-size:19px; line-height:1.35; color:#8a8a8a;">webcam do PC ou celular</p></div><p style="flex:0 0 auto; align-self:center; font-size:28px; color:#5c5c5c;">→</p><div style="flex:1 1 0; min-width:0; min-height:132px; box-sizing:border-box; padding:18px 18px; border-radius:14px; border:1px solid #9bdcff; background:rgb(155 220 255 / 0.08); opacity:1; display:flex; flex-direction:column; gap:6px;"><p style="font-family:Geist Mono,monospace; font-size:24px; line-height:1.15; color:#9bdcff; letter-spacing:-0.02em;">MediaPipe</p><p style="font-size:19px; line-height:1.35; color:#8a8a8a;">roda <b style='color:#f5f5f5'>no navegador</b>, ao vivo</p></div><p style="flex:0 0 auto; align-self:center; font-size:28px; color:#5c5c5c;">→</p><div style="flex:1 1 0; min-width:0; min-height:132px; box-sizing:border-box; padding:18px 18px; border-radius:14px; border:1px solid rgb(255 255 255 / 0.14); background:#0d0d0d; opacity:1; display:flex; flex-direction:column; gap:6px;"><p style="font-family:Geist Mono,monospace; font-size:24px; line-height:1.15; color:#f5f5f5; letter-spacing:-0.02em;">21 pontos</p><p style="font-size:19px; line-height:1.35; color:#8a8a8a;">da mão da pessoa, a cada quadro</p></div><p style="flex:0 0 auto; align-self:center; font-size:28px; color:#5c5c5c;">→</p><div style="flex:1 1 0; min-width:0; min-height:132px; box-sizing:border-box; padding:18px 18px; border-radius:14px; border:1px solid rgb(255 255 255 / 0.14); background:#0d0d0d; opacity:1; display:flex; flex-direction:column; gap:6px;"><p style="font-family:Geist Mono,monospace; font-size:24px; line-height:1.15; color:#f5f5f5; letter-spacing:-0.02em;">Preparar</p><p style="font-size:19px; line-height:1.35; color:#8a8a8a;">o mesmo calculo do treino</p></div><p style="flex:0 0 auto; align-self:center; font-size:28px; color:#5c5c5c;">→</p><div style="flex:1 1 0; min-width:0; min-height:132px; box-sizing:border-box; padding:18px 18px; border-radius:14px; border:1px solid rgb(255 255 255 / 0.14); background:#0d0d0d; opacity:1; display:flex; flex-direction:column; gap:6px;"><p style="font-family:Geist Mono,monospace; font-size:24px; line-height:1.15; color:#f5f5f5; letter-spacing:-0.02em;">Modelo</p><p style="font-size:19px; line-height:1.35; color:#8a8a8a;">usa os pesos treinados (mesmas contas, em TypeScript)</p></div><p style="flex:0 0 auto; align-self:center; font-size:28px; color:#5c5c5c;">→</p><div style="flex:1 1 0; min-width:0; min-height:132px; box-sizing:border-box; padding:18px 18px; border-radius:14px; border:1px solid rgb(255 255 255 / 0.14); background:#0d0d0d; opacity:1; display:flex; flex-direction:column; gap:6px;"><p style="font-family:Geist Mono,monospace; font-size:24px; line-height:1.15; color:#f5f5f5; letter-spacing:-0.02em;">Gesto</p><p style="font-size:19px; line-height:1.35; color:#8a8a8a;">ABERTA, PUNHO, PINÇA, APONTAR ou OUTRO</p></div></div></div>
+</div>
+<aside>Este é o ponto que costuma confundir. No treino, não rodamos o MediaPipe: os autores da HaGRID já rodaram nas fotos deles e publicaram os 21 pontos de cada mão no arquivo de anotações. Nós baixamos só esse arquivo, preparamos os pontos e treinamos a rede. No uso, o MediaPipe roda ao vivo no navegador, na câmera da pessoa, e entrega os mesmos 21 pontos; a preparação é a mesma conta (testada para dar o mesmo número no Python e no TypeScript). Na coleta própria (2ª volta), quem rodou o MediaPipe fomos nós, na página de coleta, guardando só os pontos.</aside>
+</section></div>
+<div class="quadro"><section id="m-codigo-dados" class="claro" style="gap:0; padding:120px 128px 72px;">
+<div style="position:absolute; top:52px; right:128px; display:flex; gap:8px; align-items:center;"><span style="font-family:Geist Mono,monospace; font-size:18px; padding:5px 14px; border-radius:999px; border:1px solid; color:#f5f5f5; border-color:rgb(255 255 255 / 0.28);">ideia</span><span style="font-family:Geist Mono,monospace; font-size:18px; padding:5px 14px; border-radius:999px; border:1px solid; background:#9bdcff; color:#000; border-color:#9bdcff;">treino</span><span style="font-family:Geist Mono,monospace; font-size:18px; padding:5px 14px; border-radius:999px; border:1px solid; color:#5c5c5c; border-color:rgb(255 255 255 / 0.1);">resultados</span><span style="width:18px; height:2px; background:#3f3f46;"></span><span style="font-family:Geist Mono,monospace; font-size:18px; color:#5c5c5c;">2ª volta</span><span style="font-family:Geist Mono,monospace; font-size:18px; padding:5px 14px; border-radius:999px; border:1px solid; color:#5c5c5c; border-color:rgb(255 255 255 / 0.1);">ideia</span><span style="font-family:Geist Mono,monospace; font-size:18px; padding:5px 14px; border-radius:999px; border:1px solid; color:#5c5c5c; border-color:rgb(255 255 255 / 0.1);">treino</span><span style="font-family:Geist Mono,monospace; font-size:18px; padding:5px 14px; border-radius:999px; border:1px solid; color:#5c5c5c; border-color:rgb(255 255 255 / 0.1);">resultados</span></div>
+<p class="eyebrow">05 · O modelo · treino · código</p>
+<h2 class="titulo" style="font-size:56px; margin-top:16px;">Dos pontos prontos à tabela de treino</h2>
+<div style="display:flex; gap:48px; margin-top:36px; align-items:flex-start;">
+<div style="display:flex; flex-direction:column; gap:22px; flex:0 0 1060px;">
+<div class="surge" style="--i:0; background:#0b0b0b; border:1px solid rgb(255 255 255 / 0.12); border-radius:14px; overflow:hidden; "><div style="display:flex; gap:8px; align-items:center; padding:12px 20px; border-bottom:1px solid rgb(255 255 255 / 0.08);"><span style="width:11px;height:11px;border-radius:50%;background:#3f3f46"></span><span style="width:11px;height:11px;border-radius:50%;background:#3f3f46"></span><span style="width:11px;height:11px;border-radius:50%;background:#3f3f46"></span><span style="margin-left:10px; font-family:Geist Mono,monospace; font-size:18px; color:#8a8a8a">hagrid.py</span></div><pre style="margin:0; padding:18px 24px; font-family:'Geist Mono',monospace; font-size:21px; line-height:1.5; color:#e5e5e5; white-space:pre; overflow-wrap:normal; word-break:keep-all;"><span style="color:#6b6b6b"># lê o arquivo de anotações de uma classe (sem imagens)</span>
+dados = json.loads(zf.read(f<span style="color:#9bdcff">"annotations/{divisao}/{classe}.json"</span>))
+<span style="color:#c792ea">for</span> img_id, anot <span style="color:#c792ea">in</span> dados.items():
+    pontos = anot[<span style="color:#9bdcff">"hand_landmarks"</span>]  <span style="color:#6b6b6b"> # 21 pontos do MediaPipe, prontos</span>
+    <span style="color:#c792ea">for</span> rotulo, lm <span style="color:#c792ea">in</span> zip(anot[<span style="color:#9bdcff">"labels"</span>], pontos):
+        <span style="color:#c792ea">if</span> rotulo != classe <span style="color:#c792ea">or</span> len(lm) != <span style="color:#f2b880">21</span>:
+            <span style="color:#c792ea">continue</span>
+        linhas.append({
+            <span style="color:#9bdcff">"pessoa_id"</span>: anot[<span style="color:#9bdcff">"user_id"</span>],
+            <span style="color:#9bdcff">"gesto"</span>: MAPA_HAGRID[classe],  <span style="color:#6b6b6b"> # palm → ABERTA</span>
+            **dict(zip(COLUNAS_XY, np.ravel(lm))),
+        })</pre></div>
+<div class="surge" style="--i:2; background:#0b0b0b; border:1px solid rgb(255 255 255 / 0.12); border-radius:14px; overflow:hidden; "><div style="display:flex; gap:8px; align-items:center; padding:12px 20px; border-bottom:1px solid rgb(255 255 255 / 0.08);"><span style="width:11px;height:11px;border-radius:50%;background:#3f3f46"></span><span style="width:11px;height:11px;border-radius:50%;background:#3f3f46"></span><span style="width:11px;height:11px;border-radius:50%;background:#3f3f46"></span><span style="margin-left:10px; font-family:Geist Mono,monospace; font-size:18px; color:#8a8a8a">normalizacao.py</span></div><pre style="margin:0; padding:18px 24px; font-family:'Geist Mono',monospace; font-size:21px; line-height:1.5; color:#e5e5e5; white-space:pre; overflow-wrap:normal; word-break:keep-all;"><span style="color:#c792ea">def</span> features2d(p):                       <span style="color:#6b6b6b"> # p: (N mãos, 21 pontos, x/y)</span>
+    p = p - p[:, PULSO:PULSO + <span style="color:#f2b880">1</span>]        <span style="color:#6b6b6b"> # pulso vai para o centro</span>
+    escala = np.linalg.norm(p[:, MEDIO_MCP], axis=<span style="color:#f2b880">1</span>)
+    <span style="color:#c792ea">return</span> (p / escala[:, <span style="color:#c792ea">None</span>, <span style="color:#c792ea">None</span>]).reshape(len(p), -<span style="color:#f2b880">1</span>)  <span style="color:#6b6b6b"> # 42 números</span></pre></div>
+</div>
+<div style="display:flex; flex-direction:column; gap:30px; flex:1; padding-top:8px;">
+<div class="surge" style="--i:1; display:flex; gap:18px;"><p style="font-family:Geist Mono,monospace; font-size:24px; color:#9bdcff; line-height:1.35;">01</p><div><p style="font-size:27px; font-weight:600; color:#f5f5f5; line-height:1.35;">Ler as anotações</p><p class="pequeno" style="font-size:23px; margin-top:4px;">Para cada mão, pegamos os 21 pontos que já vêm no arquivo e trocamos a classe da HaGRID pelo nosso gesto.</p></div></div>
+<div class="surge" style="--i:1; display:flex; gap:18px;"><p style="font-family:Geist Mono,monospace; font-size:24px; color:#9bdcff; line-height:1.35;">02</p><div><p style="font-size:27px; font-weight:600; color:#f5f5f5; line-height:1.35;">Guardar quem é a pessoa</p><p class="pequeno" style="font-size:23px; margin-top:4px;">O <b style='color:#f5f5f5'>user_id</b> garante que ninguém fique no treino e no teste ao mesmo tempo.</p></div></div>
+<div class="surge" style="--i:3; display:flex; gap:18px;"><p style="font-family:Geist Mono,monospace; font-size:24px; color:#9bdcff; line-height:1.35;">03</p><div><p style="font-size:27px; font-weight:600; color:#f5f5f5; line-height:1.35;">Preparar os pontos</p><p class="pequeno" style="font-size:23px; margin-top:4px;">Pulso no centro e mão do mesmo tamanho: 21 pontos viram <b style='color:#f5f5f5'>42 números</b>. A mesma função existe em TypeScript no site.</p></div></div>
+</div>
+</div>
+<aside>Código real do projeto, encurtado para caber (src/holograma/hagrid.py e normalizacao.py). Mostrar que não há nenhuma imagem: o JSON da HaGRID já traz hand_landmarks. A normalização tem uma cópia em TypeScript (web/lib/normalizacao.ts) e um teste de paridade garante que as duas dão o mesmo resultado.</aside>
+</section></div>
+<div class="quadro"><section id="m-codigo-treino" class="escuro" style="gap:0; padding:120px 128px 72px;">
+<div style="position:absolute; top:52px; right:128px; display:flex; gap:8px; align-items:center;"><span style="font-family:Geist Mono,monospace; font-size:18px; padding:5px 14px; border-radius:999px; border:1px solid; color:#f5f5f5; border-color:rgb(255 255 255 / 0.28);">ideia</span><span style="font-family:Geist Mono,monospace; font-size:18px; padding:5px 14px; border-radius:999px; border:1px solid; background:#9bdcff; color:#000; border-color:#9bdcff;">treino</span><span style="font-family:Geist Mono,monospace; font-size:18px; padding:5px 14px; border-radius:999px; border:1px solid; color:#5c5c5c; border-color:rgb(255 255 255 / 0.1);">resultados</span><span style="width:18px; height:2px; background:#3f3f46;"></span><span style="font-family:Geist Mono,monospace; font-size:18px; color:#5c5c5c;">2ª volta</span><span style="font-family:Geist Mono,monospace; font-size:18px; padding:5px 14px; border-radius:999px; border:1px solid; color:#5c5c5c; border-color:rgb(255 255 255 / 0.1);">ideia</span><span style="font-family:Geist Mono,monospace; font-size:18px; padding:5px 14px; border-radius:999px; border:1px solid; color:#5c5c5c; border-color:rgb(255 255 255 / 0.1);">treino</span><span style="font-family:Geist Mono,monospace; font-size:18px; padding:5px 14px; border-radius:999px; border:1px solid; color:#5c5c5c; border-color:rgb(255 255 255 / 0.1);">resultados</span></div>
+<p class="eyebrow">05 · O modelo · treino · código</p>
+<h2 class="titulo" style="font-size:56px; margin-top:16px;">Treinar com scikit-learn</h2>
+<div style="display:flex; gap:48px; margin-top:36px; align-items:flex-start;">
+<div class="surge" style="--i:0; background:#0b0b0b; border:1px solid rgb(255 255 255 / 0.12); border-radius:14px; overflow:hidden; flex:0 0 1080px;"><div style="display:flex; gap:8px; align-items:center; padding:12px 20px; border-bottom:1px solid rgb(255 255 255 / 0.08);"><span style="width:11px;height:11px;border-radius:50%;background:#3f3f46"></span><span style="width:11px;height:11px;border-radius:50%;background:#3f3f46"></span><span style="width:11px;height:11px;border-radius:50%;background:#3f3f46"></span><span style="margin-left:10px; font-family:Geist Mono,monospace; font-size:18px; color:#8a8a8a">treino.py</span></div><pre style="margin:0; padding:18px 24px; font-family:'Geist Mono',monospace; font-size:22px; line-height:1.5; color:#e5e5e5; white-space:pre; overflow-wrap:normal; word-break:keep-all;"><span style="color:#6b6b6b"># treino e teste têm pessoas diferentes (a HaGRID já divide assim)</span>
+treino = df[df[<span style="color:#9bdcff">"divisao"</span>] == <span style="color:#9bdcff">"train"</span>]
+teste = df[df[<span style="color:#9bdcff">"divisao"</span>] == <span style="color:#9bdcff">"test"</span>]
+
+X_tr, y_tr = montar(treino, aumento=<span style="color:#c792ea">True</span>, rng=rng) <span style="color:#6b6b6b"> # + cópias</span>
+X_te, y_te = montar(teste, aumento=<span style="color:#c792ea">False</span>, rng=rng)
+
+modelo = make_pipeline(
+    StandardScaler(),
+    MLPClassifier(hidden_layer_sizes=(<span style="color:#f2b880">64</span>, <span style="color:#f2b880">32</span>), max_iter=<span style="color:#f2b880">300</span>,
+                  early_stopping=<span style="color:#c792ea">True</span>, random_state=SEMENTE),
+).fit(X_tr, y_tr)
+
+pred = modelo.predict(X_te)
+f1 = f1_score(y_te, pred, average=<span style="color:#9bdcff">"macro"</span>)
+exportar_mlp(modelo, MODELO_WEB, metricas(y_te, pred)) <span style="color:#6b6b6b"> # → JSON</span></pre></div>
+<div style="display:flex; flex-direction:column; gap:30px; flex:1; padding-top:8px;">
+<div class="surge" style="--i:1; display:flex; gap:18px;"><p style="font-family:Geist Mono,monospace; font-size:24px; color:#9bdcff; line-height:1.35;">01</p><div><p style="font-size:27px; font-weight:600; color:#f5f5f5; line-height:1.35;">Separar por pessoa</p><p class="pequeno" style="font-size:23px; margin-top:4px;">O teste só tem pessoas que o modelo nunca viu.</p></div></div>
+<div class="surge" style="--i:2; display:flex; gap:18px;"><p style="font-family:Geist Mono,monospace; font-size:24px; color:#9bdcff; line-height:1.35;">02</p><div><p style="font-size:27px; font-weight:600; color:#f5f5f5; line-height:1.35;">Criar cópias no treino</p><p class="pequeno" style="font-size:23px; margin-top:4px;">Mãos espelhadas, esticadas e giradas. O teste fica sem cópias.</p></div></div>
+<div class="surge" style="--i:3; display:flex; gap:18px;"><p style="font-family:Geist Mono,monospace; font-size:24px; color:#9bdcff; line-height:1.35;">03</p><div><p style="font-size:27px; font-weight:600; color:#f5f5f5; line-height:1.35;">Treinar a rede</p><p class="pequeno" style="font-size:23px; margin-top:4px;">42 números → 64 → 32 → 5 gestos. Para sozinha quando para de melhorar.</p></div></div>
+<div class="surge" style="--i:4; display:flex; gap:18px;"><p style="font-family:Geist Mono,monospace; font-size:24px; color:#9bdcff; line-height:1.35;">04</p><div><p style="font-size:27px; font-weight:600; color:#f5f5f5; line-height:1.35;">Medir e exportar</p><p class="pequeno" style="font-size:23px; margin-top:4px;">F1-macro no teste e os pesos salvos num JSON de 50 KB que o site lê.</p></div></div>
+</div>
+</div>
+<aside>Código real (src/holograma/treino.py), encurtado. O mesmo script também treina kNN, Random Forest e a baseline por regras para comparar. exportar_mlp grava os pesos e as médias da padronização num JSON; o site faz as mesmas contas em TypeScript (web/lib/mlp.ts), então não precisa de servidor nem de Python no celular.</aside>
+</section></div>
+<div class="quadro"><section id="m-result" class="escuro">
+<div style="position:absolute; top:52px; right:128px; display:flex; gap:8px; align-items:center;"><span style="font-family:Geist Mono,monospace; font-size:18px; padding:5px 14px; border-radius:999px; border:1px solid; color:#f5f5f5; border-color:rgb(255 255 255 / 0.28);">ideia</span><span style="font-family:Geist Mono,monospace; font-size:18px; padding:5px 14px; border-radius:999px; border:1px solid; color:#f5f5f5; border-color:rgb(255 255 255 / 0.28);">treino</span><span style="font-family:Geist Mono,monospace; font-size:18px; padding:5px 14px; border-radius:999px; border:1px solid; background:#9bdcff; color:#000; border-color:#9bdcff;">resultados</span><span style="width:18px; height:2px; background:#3f3f46;"></span><span style="font-family:Geist Mono,monospace; font-size:18px; color:#5c5c5c;">2ª volta</span><span style="font-family:Geist Mono,monospace; font-size:18px; padding:5px 14px; border-radius:999px; border:1px solid; color:#5c5c5c; border-color:rgb(255 255 255 / 0.1);">ideia</span><span style="font-family:Geist Mono,monospace; font-size:18px; padding:5px 14px; border-radius:999px; border:1px solid; color:#5c5c5c; border-color:rgb(255 255 255 / 0.1);">treino</span><span style="font-family:Geist Mono,monospace; font-size:18px; padding:5px 14px; border-radius:999px; border:1px solid; color:#5c5c5c; border-color:rgb(255 255 255 / 0.1);">resultados</span></div>
+<p class="eyebrow">05 · O modelo · resultados</p>
+<h2 class="titulo">Testado em 2.081 pessoas novas</h2>
+<p class="subtitulo" style="font-size:28px; margin-top:-12px;">A nota é o <b style="color:#f5f5f5; font-weight:500;">F1-macro</b>: vai de 0 a 1, mede os acertos em cada um dos 5 gestos e tira a média.</p>
+<div style="display:flex; gap:64px; align-items:center;">
+<div style="display:flex; gap:48px;">
+<div class="surge" style="--i:0"><p class="num" style="color:#8a8a8a;">0,763</p><p class="corpo">regras à mão, sem IA</p><p class="pequeno" style="max-width:300px;">ex.: polegar encostado no indicador = pinça</p></div>
+<div class="surge" style="--i:1"><p class="num num-ciano">0,988</p><p class="corpo">nossa rede (no app)</p></div>
+</div>
+<table class="tabela" style="flex:1;">
+<tr><th style="width:46%">Modelo</th><th style="text-align:right">Acurácia</th><th style="text-align:right">F1-macro</th></tr>
+<tr><td>Regras à mão (sem IA)</td><td style="text-align:right">0,766</td><td style="text-align:right">0,763</td></tr>
+<tr><td>kNN</td><td style="text-align:right">0,988</td><td style="text-align:right">0,987</td></tr>
+<tr><td>Random Forest</td><td style="text-align:right">0,986</td><td style="text-align:right">0,985</td></tr>
+<tr><td>MLP (64, 32)</td><td style="text-align:right">0,989</td><td style="text-align:right">0,988</td></tr>
+</table>
+</div>
+<div class="surge" style="--i:2; display:flex; gap:40px; align-items:center; background:#0d0d0d; border:1px solid rgb(255 255 255 / 0.12); border-radius:16px; padding:24px 32px;">
+<p style="font-family:'Geist Mono',monospace; font-size:34px; color:#f5f5f5; white-space:nowrap;">F1 = 2·P·R / (P + R)</p>
+<div style="display:flex; flex-direction:column; gap:6px;">
+<p class="pequeno" style="font-size:23px;"><b style="color:#f5f5f5;">P (precisão):</b> quando o modelo diz “pinça”, quantas vezes era pinça mesmo.</p>
+<p class="pequeno" style="font-size:23px;"><b style="color:#f5f5f5;">R (revocação):</b> de todas as pinças de verdade, quantas ele encontrou.</p>
+<p class="pequeno" style="font-size:23px;"><b style="color:#f5f5f5;">F1-macro:</b> calcula o F1 de cada gesto e tira a média dos 5.</p>
+</div>
+</div>
+<p class="pequeno">F1-macro · treino: 25.458 mãos de 8.433 pessoas · teste: 10.047 mãos de 2.081 outras pessoas, nenhuma em comum</p>
+<aside>Resultados (1 min). As regras são a régua: o modelo só vale a pena se passar delas. Aprendizado faz diferença: +22 pontos sobre as regras escritas à mão. kNN, RF e MLP empatam; escolhemos o MLP porque vira poucas multiplicações de matriz no navegador (50 KB, &lt; 1 ms). Testes que fizemos antes: o F1 fica entre 0,984 e 0,989 com imagens 16:9, 9:16 e 4:3; uma rede maior (128, 64) ganha só 0,002.</aside>
+</section></div>
+<div class="quadro"><section id="m-confusao" class="claro">
+<div style="position:absolute; top:52px; right:128px; display:flex; gap:8px; align-items:center;"><span style="font-family:Geist Mono,monospace; font-size:18px; padding:5px 14px; border-radius:999px; border:1px solid; color:#f5f5f5; border-color:rgb(255 255 255 / 0.28);">ideia</span><span style="font-family:Geist Mono,monospace; font-size:18px; padding:5px 14px; border-radius:999px; border:1px solid; color:#f5f5f5; border-color:rgb(255 255 255 / 0.28);">treino</span><span style="font-family:Geist Mono,monospace; font-size:18px; padding:5px 14px; border-radius:999px; border:1px solid; background:#9bdcff; color:#000; border-color:#9bdcff;">resultados</span><span style="width:18px; height:2px; background:#3f3f46;"></span><span style="font-family:Geist Mono,monospace; font-size:18px; color:#5c5c5c;">2ª volta</span><span style="font-family:Geist Mono,monospace; font-size:18px; padding:5px 14px; border-radius:999px; border:1px solid; color:#5c5c5c; border-color:rgb(255 255 255 / 0.1);">ideia</span><span style="font-family:Geist Mono,monospace; font-size:18px; padding:5px 14px; border-radius:999px; border:1px solid; color:#5c5c5c; border-color:rgb(255 255 255 / 0.1);">treino</span><span style="font-family:Geist Mono,monospace; font-size:18px; padding:5px 14px; border-radius:999px; border:1px solid; color:#5c5c5c; border-color:rgb(255 255 255 / 0.1);">resultados</span></div>
+<p class="eyebrow">05 · O modelo · resultados</p>
+<div style="display:flex; gap:48px; align-items:flex-start;">
+<div style="display:flex; flex-direction:column; gap:16px; flex:1;">
+<img class="figura" style="width:808px; height:540px;" src="img/bf9d244da3e69f30a5906a8b5d6832f9.png" alt="Matriz de confusão das regras: muitos erros em OUTRO e PUNHO">
+<p class="corpo"><b>Regras:</b> confundem <b>OUTRO</b> (F1 0,57) e <b>PUNHO</b> (0,69).</p>
+</div>
+<div style="display:flex; flex-direction:column; gap:16px; flex:1;">
+<img class="figura" style="width:808px; height:540px;" src="img/9f6e3de3998610e9ae54bf30d753ab52.png" alt="Matriz de confusão do MLP: diagonal acima de 0,97 em todos os gestos">
+<p class="corpo"><b>MLP:</b> ≥ 0,97 em todos; o mais difícil é <b>APONTAR</b> (0,974).</p>
+</div>
+</div>
+<aside>Ler a diagonal. As regras não sabem o que é "outro gesto"; o MLP aprende. O MLP não erra um gesto em especial.</aside>
+</section></div>
+<div class="quadro"><section id="m-ideia2" class="escuro">
+<div style="position:absolute; top:52px; right:128px; display:flex; gap:8px; align-items:center;"><span style="font-family:Geist Mono,monospace; font-size:18px; padding:5px 14px; border-radius:999px; border:1px solid; color:#f5f5f5; border-color:rgb(255 255 255 / 0.28);">ideia</span><span style="font-family:Geist Mono,monospace; font-size:18px; padding:5px 14px; border-radius:999px; border:1px solid; color:#f5f5f5; border-color:rgb(255 255 255 / 0.28);">treino</span><span style="font-family:Geist Mono,monospace; font-size:18px; padding:5px 14px; border-radius:999px; border:1px solid; color:#f5f5f5; border-color:rgb(255 255 255 / 0.28);">resultados</span><span style="width:18px; height:2px; background:#3f3f46;"></span><span style="font-family:Geist Mono,monospace; font-size:18px; color:#5c5c5c;">2ª volta</span><span style="font-family:Geist Mono,monospace; font-size:18px; padding:5px 14px; border-radius:999px; border:1px solid; background:#9bdcff; color:#000; border-color:#9bdcff;">ideia</span><span style="font-family:Geist Mono,monospace; font-size:18px; padding:5px 14px; border-radius:999px; border:1px solid; color:#5c5c5c; border-color:rgb(255 255 255 / 0.1);">treino</span><span style="font-family:Geist Mono,monospace; font-size:18px; padding:5px 14px; border-radius:999px; border:1px solid; color:#5c5c5c; border-color:rgb(255 255 255 / 0.1);">resultados</span></div>
+<p class="eyebrow">05 · O modelo · nova ideia</p>
+<h2 class="titulo">0,988 nos testes. E na câmera de verdade?</h2>
+<div style="display:flex; gap:48px; align-items:stretch;">
+<div class="card surge" style="--i:0; flex:1; gap:16px; align-items:flex-start;">
+<img src="img/11fbfd8c5391d447fbe25f8bbf83bbc7.png" alt="" style="width:100%; height:150px; object-fit:cover; object-position:0% 50%; border-radius:10px;" data-crop="1 0% 50%">
+<p class="pequeno">HaGRID · fotos de frente, a distância</p><p class="num num-ciano" style="font-size:96px;">0,988</p></div>
+<div class="card surge" style="--i:1; flex:1; gap:16px; align-items:flex-start;">
+<img src="img/47e18f3e9c9ca433923b336bb685c46a.jpg" alt="Webcam de notebook" style="width:100%; height:150px; object-fit:cover; border-radius:10px;">
+<p class="pequeno">webcam do PC</p><p class="num" style="font-size:96px;">0,76</p></div>
+<div class="card surge" style="--i:2; flex:1; gap:16px; align-items:flex-start;">
+<img src="img/37aa9b46c69ac5220c5f5639327b8ac4.jpg" alt="Celular na mão" style="width:100%; height:150px; object-fit:cover; object-position:50% 40%; border-radius:10px;" data-crop="1 50% 6.183%">
+<p class="pequeno">celular, 1ª pessoa</p><p class="num" style="font-size:96px;">0,72</p></div>
+</div>
+<p class="corpo surge" style="--i:3; color:#8a8a8a;"><span style="color:#f5f5f5"><b>Nova ideia:</b></span> o problema não é o modelo, é o <span style="color:#f5f5f5"><b>domínio</b></span>.&nbsp;<br><br>-&gt; Gravar os gestos nas mesmas câmeras do app e retreinar.</p>
+<aside>Virada da história (40 s). O mesmo modelo, testado na webcam e no celular, cai 23 a 27 pontos. A câmera do celular vê as costas da mão, em primeira pessoa: um domínio que a HaGRID não tem.</aside>
+</section></div>
+<div class="quadro"><section id="m-coleta" class="escuro">
+<div style="position:absolute; top:52px; right:128px; display:flex; gap:8px; align-items:center;"><span style="font-family:Geist Mono,monospace; font-size:18px; padding:5px 14px; border-radius:999px; border:1px solid; color:#f5f5f5; border-color:rgb(255 255 255 / 0.28);">ideia</span><span style="font-family:Geist Mono,monospace; font-size:18px; padding:5px 14px; border-radius:999px; border:1px solid; color:#f5f5f5; border-color:rgb(255 255 255 / 0.28);">treino</span><span style="font-family:Geist Mono,monospace; font-size:18px; padding:5px 14px; border-radius:999px; border:1px solid; color:#f5f5f5; border-color:rgb(255 255 255 / 0.28);">resultados</span><span style="width:18px; height:2px; background:#3f3f46;"></span><span style="font-family:Geist Mono,monospace; font-size:18px; color:#5c5c5c;">2ª volta</span><span style="font-family:Geist Mono,monospace; font-size:18px; padding:5px 14px; border-radius:999px; border:1px solid; background:#9bdcff; color:#000; border-color:#9bdcff;">ideia</span><span style="font-family:Geist Mono,monospace; font-size:18px; padding:5px 14px; border-radius:999px; border:1px solid; color:#5c5c5c; border-color:rgb(255 255 255 / 0.1);">treino</span><span style="font-family:Geist Mono,monospace; font-size:18px; padding:5px 14px; border-radius:999px; border:1px solid; color:#5c5c5c; border-color:rgb(255 255 255 / 0.1);">resultados</span></div>
+<p class="eyebrow">05 · O modelo · nova ideia · coleta</p>
+<h2 class="titulo">Gravamos os gestos com as nossas câmeras</h2>
+<div style="display:flex; gap:56px; align-items:flex-start;">
+<div style="display:flex; flex-direction:column; gap:20px; width:860px;">
+<img src="img/970735ae6136785ccfc942feb9718b16.png" alt="Página de coleta do app: ID anônimo, escolha entre webcam do computador e câmera traseira do celular, e o termo de consentimento" data-crop="1.009 58.076% 51.863%" style="width:860px;height:372px;background:#f5f5f5;border-radius:40px;opacity:1;border:4px solid #f5f5f5;transform:translate(0, 68px)">
+</div>
+<div style="display:flex; flex-direction:column; gap:24px; flex:1;">
+<p class="corpo surge" style="--i:1"><b>Webcam do PC</b><br><span style="color:#8a8a8a">2 gravações longas · 13.163 quadros</span></p>
+<p class="corpo surge" style="--i:2"><b>Celular, câmera de trás</b><br><span style="color:#8a8a8a">segurando o celular, como no app · 26 vídeos de 10 s · 8.417 quadros</span></p>
+<div class="surge" style="--i:3; display:flex; flex-direction:column; gap:12px;">
+<p class="corpo"><b>Depois, treinamos de 3 jeitos</b> <span style="color:#8a8a8a; font-size:24px;">(E = experimento)</span></p>
+<table class="tabela" style="font-size:25px;">
+<tr><td style="width:70px; color:#8a8a8a;">E2</td><td>só com a HaGRID</td></tr>
+<tr><td style="color:#8a8a8a;">E3</td><td>só com os nossos dados</td></tr>
+<tr><td style="color:#9bdcff;"><b>E4</b></td><td><b>os dois juntos</b> <span style="color:#9bdcff;">← é o que vai no app</span></td></tr>
+</table>
+</div>
+</div>
+</div>
+<aside>Coleta (40 s). E = experimento; o E1 foi o teste nas 2.081 pessoas da HaGRID. Para saber como o modelo vai no uso real, gravei os gestos nas mesmas câmeras do app. A nota é medida em gravações que o modelo não viu (por sessão no PC, por vídeo no celular), nunca quadro a quadro: misturar quadros da mesma gravação inflava a nota de 0,87 para 0,995 (E5).</aside>
+</section></div>
+<div class="quadro"><section id="m-treino-pc" class="escuro">
+<div style="position:absolute; top:52px; right:128px; display:flex; gap:8px; align-items:center;"><span style="font-family:Geist Mono,monospace; font-size:18px; padding:5px 14px; border-radius:999px; border:1px solid; color:#f5f5f5; border-color:rgb(255 255 255 / 0.28);">ideia</span><span style="font-family:Geist Mono,monospace; font-size:18px; padding:5px 14px; border-radius:999px; border:1px solid; color:#f5f5f5; border-color:rgb(255 255 255 / 0.28);">treino</span><span style="font-family:Geist Mono,monospace; font-size:18px; padding:5px 14px; border-radius:999px; border:1px solid; color:#f5f5f5; border-color:rgb(255 255 255 / 0.28);">resultados</span><span style="width:18px; height:2px; background:#3f3f46;"></span><span style="font-family:Geist Mono,monospace; font-size:18px; color:#5c5c5c;">2ª volta</span><span style="font-family:Geist Mono,monospace; font-size:18px; padding:5px 14px; border-radius:999px; border:1px solid; color:#f5f5f5; border-color:rgb(255 255 255 / 0.28);">ideia</span><span style="font-family:Geist Mono,monospace; font-size:18px; padding:5px 14px; border-radius:999px; border:1px solid; background:#9bdcff; color:#000; border-color:#9bdcff;">treino</span><span style="font-family:Geist Mono,monospace; font-size:18px; padding:5px 14px; border-radius:999px; border:1px solid; color:#5c5c5c; border-color:rgb(255 255 255 / 0.1);">resultados</span></div>
+<p class="eyebrow">05 · O modelo · retreino · webcam</p>
+<h2 class="titulo">Coleta própria na webcam</h2>
+<div style="display:flex; gap:72px; align-items:flex-end;">
+<div style="display:flex; flex-direction:column; gap:36px; width:430px;">
+<div class="surge" style="--i:0"><p class="num" style="color:#8a8a8a;">0,76</p><p class="corpo">E2 · só HaGRID</p></div>
+<div class="surge" style="--i:1"><p class="num num-ciano">0,91</p><p class="corpo">E4 · HaGRID + coleta (app)</p></div>
+</div>
+<div style="flex:1; display:flex; flex-direction:column; gap:20px;">
+<div style="display:flex; gap:28px;">
+<div class="surge" style="--i:2; flex:1; display:flex; flex-direction:column; align-items:center; gap:14px;">
+<div style="display:flex; align-items:flex-end; gap:10px; height:384px;">
+<div style="display:flex; flex-direction:column; align-items:center; gap:6px;"><p class="pequeno" style="color:#8a8a8a;">0,88</p><div style="width:64px; height:299px; background:#3f3f46; border-radius:8px 8px 0 0;"></div></div>
+<div style="display:flex; flex-direction:column; align-items:center; gap:6px;"><p class="pequeno" style="color:#9bdcff; font-weight:600;">0,97</p><div style="width:64px; height:330px; background:#9bdcff; border-radius:8px 8px 0 0;"></div></div>
+</div>
+<p class="pequeno" style="font-weight:600;">ABERTA</p>
+</div>
+<div class="surge" style="--i:3; flex:1; display:flex; flex-direction:column; align-items:center; gap:14px;">
+<div style="display:flex; align-items:flex-end; gap:10px; height:384px;">
+<div style="display:flex; flex-direction:column; align-items:center; gap:6px;"><p class="pequeno" style="color:#8a8a8a;">0,81</p><div style="width:64px; height:276px; background:#3f3f46; border-radius:8px 8px 0 0;"></div></div>
+<div style="display:flex; flex-direction:column; align-items:center; gap:6px;"><p class="pequeno" style="color:#9bdcff; font-weight:600;">0,97</p><div style="width:64px; height:330px; background:#9bdcff; border-radius:8px 8px 0 0;"></div></div>
+</div>
+<p class="pequeno" style="font-weight:600;">PUNHO</p>
+</div>
+<div class="surge" style="--i:4; flex:1; display:flex; flex-direction:column; align-items:center; gap:14px;">
+<div style="display:flex; align-items:flex-end; gap:10px; height:384px;">
+<div style="display:flex; flex-direction:column; align-items:center; gap:6px;"><p class="pequeno" style="color:#8a8a8a;">0,54</p><div style="width:64px; height:183px; background:#3f3f46; border-radius:8px 8px 0 0;"></div></div>
+<div style="display:flex; flex-direction:column; align-items:center; gap:6px;"><p class="pequeno" style="color:#9bdcff; font-weight:600;">0,90</p><div style="width:64px; height:306px; background:#9bdcff; border-radius:8px 8px 0 0;"></div></div>
+</div>
+<p class="pequeno" style="font-weight:600; color:#f5f5f5;">PINCA</p>
+</div>
+<div class="surge" style="--i:5; flex:1; display:flex; flex-direction:column; align-items:center; gap:14px;">
+<div style="display:flex; align-items:flex-end; gap:10px; height:384px;">
+<div style="display:flex; flex-direction:column; align-items:center; gap:6px;"><p class="pequeno" style="color:#8a8a8a;">0,88</p><div style="width:64px; height:299px; background:#3f3f46; border-radius:8px 8px 0 0;"></div></div>
+<div style="display:flex; flex-direction:column; align-items:center; gap:6px;"><p class="pequeno" style="color:#9bdcff; font-weight:600;">0,96</p><div style="width:64px; height:327px; background:#9bdcff; border-radius:8px 8px 0 0;"></div></div>
+</div>
+<p class="pequeno" style="font-weight:600;">APONTAR</p>
+</div>
+<div class="surge" style="--i:6; flex:1; display:flex; flex-direction:column; align-items:center; gap:14px;">
+<div style="display:flex; align-items:flex-end; gap:10px; height:384px;">
+<div style="display:flex; flex-direction:column; align-items:center; gap:6px;"><p class="pequeno" style="color:#8a8a8a;">0,95</p><div style="width:64px; height:323px; background:#3f3f46; border-radius:8px 8px 0 0;"></div></div>
+<div style="display:flex; flex-direction:column; align-items:center; gap:6px;"><p class="pequeno" style="color:#9bdcff; font-weight:600;">0,83</p><div style="width:64px; height:282px; background:#9bdcff; border-radius:8px 8px 0 0;"></div></div>
+</div>
+<p class="pequeno" style="font-weight:600;">OUTRO</p>
+</div>
+</div>
+<p class="pequeno"><span style="color:#52525b;">■</span> E2 só HaGRID &nbsp;&nbsp; <span style="color:#9bdcff;">■</span> E4 HaGRID + coleta &nbsp;·&nbsp; acerto por gesto</p>
+</div>
+</div>
+<p class="pequeno">F1-macro · 1 pessoa, 2 sessões, 13.163 quadros · validação por sessão (treina numa gravação, testa na outra) · divisão aleatória daria 0,995: vazamento</p>
+<aside>Resultados (1 min). Gravei 2 sessões na webcam. O modelo só da HaGRID cai de 0,988 para 0,76; a pinça acerta só 54%, confundida com punho e outro. Somando uma sessão da própria pessoa ao treino, o F1 vai a 0,91 e a pinça a 90%. É o modelo que está no app. Ressalvas: é personalização, mesma pessoa e mesma webcam; OUTRO cai um pouco no acerto (0,95 para 0,83) porque o modelo antigo chutava OUTRO para tudo. Se dividisse os quadros ao acaso daria 0,995: é o vazamento que o E5 previa.</aside>
+</section></div>
+<div class="quadro"><section id="m-treino-cel" class="escuro">
+<div style="position:absolute; top:52px; right:128px; display:flex; gap:8px; align-items:center;"><span style="font-family:Geist Mono,monospace; font-size:18px; padding:5px 14px; border-radius:999px; border:1px solid; color:#f5f5f5; border-color:rgb(255 255 255 / 0.28);">ideia</span><span style="font-family:Geist Mono,monospace; font-size:18px; padding:5px 14px; border-radius:999px; border:1px solid; color:#f5f5f5; border-color:rgb(255 255 255 / 0.28);">treino</span><span style="font-family:Geist Mono,monospace; font-size:18px; padding:5px 14px; border-radius:999px; border:1px solid; color:#f5f5f5; border-color:rgb(255 255 255 / 0.28);">resultados</span><span style="width:18px; height:2px; background:#3f3f46;"></span><span style="font-family:Geist Mono,monospace; font-size:18px; color:#5c5c5c;">2ª volta</span><span style="font-family:Geist Mono,monospace; font-size:18px; padding:5px 14px; border-radius:999px; border:1px solid; color:#f5f5f5; border-color:rgb(255 255 255 / 0.28);">ideia</span><span style="font-family:Geist Mono,monospace; font-size:18px; padding:5px 14px; border-radius:999px; border:1px solid; background:#9bdcff; color:#000; border-color:#9bdcff;">treino</span><span style="font-family:Geist Mono,monospace; font-size:18px; padding:5px 14px; border-radius:999px; border:1px solid; color:#5c5c5c; border-color:rgb(255 255 255 / 0.1);">resultados</span></div>
+<p class="eyebrow">05 · O modelo · retreino · celular</p>
+<h2 class="titulo">Coleta própria no celular</h2>
+<div style="display:flex; gap:72px; align-items:flex-end;">
+<div style="display:flex; flex-direction:column; gap:30px; width:430px;">
+<div class="surge" style="--i:0"><p class="num" style="color:#8a8a8a;">0,72</p><p class="corpo">E2 · só HaGRID</p></div>
+<div class="surge" style="--i:1"><p class="num num-ciano">0,95</p><p class="corpo">E4 · HaGRID + coleta do celular (app)</p></div>
+</div>
+<div style="flex:1; display:flex; flex-direction:column; gap:20px;">
+<div style="display:flex; gap:28px;"><div class="surge" style="--i:2; flex:1; display:flex; flex-direction:column; align-items:center; gap:14px;"><div style="display:flex; align-items:flex-end; gap:10px; height:370px;"><div style="display:flex; flex-direction:column; align-items:center; gap:6px;"><p class="pequeno" style="color:#8a8a8a; ">0,92</p><div style="width:64px; height:304px; background:#3f3f46; border-radius:8px 8px 0 0;"></div></div><div style="display:flex; flex-direction:column; align-items:center; gap:6px;"><p class="pequeno" style="color:#9bdcff; font-weight:600;">0,98</p><div style="width:64px; height:323px; background:#9bdcff; border-radius:8px 8px 0 0;"></div></div></div><p class="pequeno" style="font-weight:600;">ABERTA</p></div><div class="surge" style="--i:3; flex:1; display:flex; flex-direction:column; align-items:center; gap:14px;"><div style="display:flex; align-items:flex-end; gap:10px; height:370px;"><div style="display:flex; flex-direction:column; align-items:center; gap:6px;"><p class="pequeno" style="color:#8a8a8a; ">0,78</p><div style="width:64px; height:257px; background:#3f3f46; border-radius:8px 8px 0 0;"></div></div><div style="display:flex; flex-direction:column; align-items:center; gap:6px;"><p class="pequeno" style="color:#9bdcff; font-weight:600;">0,96</p><div style="width:64px; height:317px; background:#9bdcff; border-radius:8px 8px 0 0;"></div></div></div><p class="pequeno" style="font-weight:600;">PUNHO</p></div><div class="surge" style="--i:4; flex:1; display:flex; flex-direction:column; align-items:center; gap:14px;"><div style="display:flex; align-items:flex-end; gap:10px; height:370px;"><div style="display:flex; flex-direction:column; align-items:center; gap:6px;"><p class="pequeno" style="color:#8a8a8a; ">0,63</p><div style="width:64px; height:208px; background:#3f3f46; border-radius:8px 8px 0 0;"></div></div><div style="display:flex; flex-direction:column; align-items:center; gap:6px;"><p class="pequeno" style="color:#9bdcff; font-weight:600;">0,98</p><div style="width:64px; height:323px; background:#9bdcff; border-radius:8px 8px 0 0;"></div></div></div><p class="pequeno" style="font-weight:600;">PINÇA</p></div><div class="surge" style="--i:5; flex:1; display:flex; flex-direction:column; align-items:center; gap:14px;"><div style="display:flex; align-items:flex-end; gap:10px; height:370px;"><div style="display:flex; flex-direction:column; align-items:center; gap:6px;"><p class="pequeno" style="color:#8a8a8a; ">0,85</p><div style="width:64px; height:280px; background:#3f3f46; border-radius:8px 8px 0 0;"></div></div><div style="display:flex; flex-direction:column; align-items:center; gap:6px;"><p class="pequeno" style="color:#9bdcff; font-weight:600;">0,98</p><div style="width:64px; height:323px; background:#9bdcff; border-radius:8px 8px 0 0;"></div></div></div><p class="pequeno" style="font-weight:600;">APONTAR</p></div><div class="surge" style="--i:6; flex:1; display:flex; flex-direction:column; align-items:center; gap:14px;"><div style="display:flex; align-items:flex-end; gap:10px; height:370px;"><div style="display:flex; flex-direction:column; align-items:center; gap:6px;"><p class="pequeno" style="color:#8a8a8a; ">0,41</p><div style="width:64px; height:135px; background:#3f3f46; border-radius:8px 8px 0 0;"></div></div><div style="display:flex; flex-direction:column; align-items:center; gap:6px;"><p class="pequeno" style="color:#9bdcff; font-weight:600;">0,86</p><div style="width:64px; height:284px; background:#9bdcff; border-radius:8px 8px 0 0;"></div></div></div><p class="pequeno" style="font-weight:600;">OUTRO</p></div></div>
+<p class="pequeno"><span style="color:#52525b;">■</span> E2 só HaGRID &nbsp;&nbsp; <span style="color:#9bdcff;">■</span> E4 HaGRID + coleta &nbsp;·&nbsp; F1 por gesto</p>
+</div>
+</div>
+<p class="pequeno">F1-macro · 1 pessoa, 8.417 quadros, 26 gravações de 10 s · validação por gravação · com a coleta do PC no lugar da do celular: 0,84 · divisão aleatória daria 0,993 (vazamento)</p>
+<aside>Retreino (40 s). Em primeira pessoa a câmera vê as costas da mão: só com a HaGRID o F1 cai para 0,72, e OUTRO acerta pouco. A coleta do PC ajuda (0,84), mas a do próprio celular leva a 0,95 — o modelo no ar. Ressalva: uma pessoa, é personalização.</aside>
+</section></div>
+<div class="quadro"><section id="cap-06" class="destaque" style="flex-direction:row; align-items:center; gap:72px;">
+<div style="display:flex; flex-direction:column; gap:30px; flex:1;">
+<p class="eyebrow surge" style="--i:0">capítulo 06 de 08</p>
+<p class="surge" style="--i:1; font-family:Geist Mono,monospace; font-size:220px; line-height:0.85; letter-spacing:-0.06em; color:#9bdcff;">06</p>
+<h2 class="surge" style="--i:2; font-size:96px; line-height:1; letter-spacing:-0.05em;">A Aplicação Web</h2>
+<p class="subtitulo surge" style="--i:3; max-width:860px;">Do classificador a um app que roda no navegador, tanto no PC e no celular.</p>
+<div class="surge" style="--i:4; display:flex; gap:8px; flex-wrap:wrap; max-width:900px;"><span style="font-family:Geist Mono,monospace; font-size:20px; padding:6px 16px; border-radius:999px; border:1px solid rgb(255 255 255 / 0.28); color:#9bdcff;">ideia</span><span style="font-family:Geist Mono,monospace; font-size:20px; padding:6px 16px; border-radius:999px; border:1px solid rgb(255 255 255 / 0.28); color:#f5f5f5;">testes</span><span style="font-family:Geist Mono,monospace; font-size:20px; padding:6px 16px; border-radius:999px; border:1px solid rgb(255 255 255 / 0.28); color:#f5f5f5;">desenvolvimento</span><span style="font-family:Geist Mono,monospace; font-size:20px; padding:6px 16px; border-radius:999px; border:1px solid rgb(255 255 255 / 0.28); color:#f5f5f5;">resultados</span><span style="color:#5c5c5c; font-size:24px;">↻</span><span style="font-family:Geist Mono,monospace; font-size:20px; padding:6px 16px; border-radius:999px; border:1px solid rgb(255 255 255 / 0.28); color:#9bdcff;">ideia</span><span style="font-family:Geist Mono,monospace; font-size:20px; padding:6px 16px; border-radius:999px; border:1px solid rgb(255 255 255 / 0.28); color:#f5f5f5;">desenvolvimento</span><span style="font-family:Geist Mono,monospace; font-size:20px; padding:6px 16px; border-radius:999px; border:1px solid rgb(255 255 255 / 0.28); color:#f5f5f5;">resultados</span></div>
+</div>
+<div class="surge" style="--i:2; width:760px; height:760px; display:flex; align-items:center; justify-content:center;"><img src="img/4377afe12654417904900699594ab4b1.jpg" alt="Sistema Solar no app: a mão holográfica aberta mira Saturno e o cartão de informação aparece" style="width:760px; height:640px; object-fit:cover; object-position:60% 50%; border-radius:28px; border:1px solid rgb(255 255 255 / 0.14);"></div>
+<aside>Capítulo 6: o sistema contado em ciclos.</aside>
+</section></div>
+<div class="quadro"><section id="s-ideia" class="escuro">
+<div style="position:absolute; top:52px; right:128px; display:flex; gap:8px; align-items:center;"><span style="font-family:Geist Mono,monospace; font-size:18px; padding:5px 14px; border-radius:999px; border:1px solid; background:#9bdcff; color:#000; border-color:#9bdcff;">ideia</span><span style="font-family:Geist Mono,monospace; font-size:18px; padding:5px 14px; border-radius:999px; border:1px solid; color:#5c5c5c; border-color:rgb(255 255 255 / 0.1);">testes</span><span style="font-family:Geist Mono,monospace; font-size:18px; padding:5px 14px; border-radius:999px; border:1px solid; color:#5c5c5c; border-color:rgb(255 255 255 / 0.1);">desenvolvimento</span><span style="font-family:Geist Mono,monospace; font-size:18px; padding:5px 14px; border-radius:999px; border:1px solid; color:#5c5c5c; border-color:rgb(255 255 255 / 0.1);">resultados</span><span style="width:18px; height:2px; background:#3f3f46;"></span><span style="font-family:Geist Mono,monospace; font-size:18px; color:#5c5c5c;">2ª volta</span><span style="font-family:Geist Mono,monospace; font-size:18px; padding:5px 14px; border-radius:999px; border:1px solid; color:#5c5c5c; border-color:rgb(255 255 255 / 0.1);">ideia</span><span style="font-family:Geist Mono,monospace; font-size:18px; padding:5px 14px; border-radius:999px; border:1px solid; color:#5c5c5c; border-color:rgb(255 255 255 / 0.1);">desenvolvimento</span><span style="font-family:Geist Mono,monospace; font-size:18px; padding:5px 14px; border-radius:999px; border:1px solid; color:#5c5c5c; border-color:rgb(255 255 255 / 0.1);">resultados</span></div>
+<p class="eyebrow">06 · O sistema · ideia</p>
+<h2 class="titulo">Um app web que usa o modelo, em menos de 50 ms</h2>
+<div class="passo surge" style="--i:0;position:absolute;top:490px;left:128px;width:263px;height:168px;box-sizing:border-box"><h3>Câmera</h3><p class="pequeno">webcam ou câmera traseira</p></div>
+<x-shape kind="arrow-right" style="width:48px;height:28px;background:#52525b;position:absolute;top:559px;left:410px"></x-shape>
+<div class="passo surge" style="--i:1;position:absolute;top:472px;left:478px;width:263px;height:202px;box-sizing:border-box"><h3>MediaPipe</h3><p class="pequeno">21 pontos da mão (rede pronta do Google)</p></div>
+<x-shape kind="arrow-right" style="width:48px;height:28px;background:#52525b;position:absolute;top:559px;left:761px"></x-shape>
+<div class="passo surge" style="--i:2;position:absolute;top:472px;left:829px;width:263px;height:202px;box-sizing:border-box"><h3>Normalização</h3><p class="pequeno">pulso na origem, escala da mão → 42 números</p></div>
+<x-shape kind="arrow-right" style="width:48px;height:28px;background:#f5f5f5;position:absolute;top:559px;left:1111px"></x-shape>
+<div class="passo nosso surge" style="--i:3;position:absolute;top:472px;left:1179px;width:263px;height:202px;box-sizing:border-box"><h3>Nosso MLP</h3><p class="pequeno">5 gestos · treinado na HaGRIDv2 · 50 KB</p></div>
+<x-shape kind="arrow-right" style="width:48px;height:28px;background:#52525b;position:absolute;top:559px;left:1462px"></x-shape>
+<div class="passo surge" style="--i:4;position:absolute;top:472px;left:1530px;width:263px;height:202px;box-sizing:border-box"><h3>Interação</h3><p class="pequeno">segurar, girar, arremessar, escalar + física</p></div>
+<aside>IA e dados (1 min). Destacar a divisão de trabalho: visão pronta (MediaPipe) + nosso classificador sobre 42 números. Por que não CNN em imagens: rápido (&lt; 1 ms), roda no celular, sem baixar centenas de GB.</aside>
+</section></div>
+<div class="quadro"><section id="s-dev" class="escuro">
+<div style="position:absolute; top:52px; right:128px; display:flex; gap:8px; align-items:center;"><span style="font-family:Geist Mono,monospace; font-size:18px; padding:5px 14px; border-radius:999px; border:1px solid; color:#f5f5f5; border-color:rgb(255 255 255 / 0.28);">ideia</span><span style="font-family:Geist Mono,monospace; font-size:18px; padding:5px 14px; border-radius:999px; border:1px solid; color:#f5f5f5; border-color:rgb(255 255 255 / 0.28);">testes</span><span style="font-family:Geist Mono,monospace; font-size:18px; padding:5px 14px; border-radius:999px; border:1px solid; background:#9bdcff; color:#000; border-color:#9bdcff;">desenvolvimento</span><span style="font-family:Geist Mono,monospace; font-size:18px; padding:5px 14px; border-radius:999px; border:1px solid; color:#5c5c5c; border-color:rgb(255 255 255 / 0.1);">resultados</span><span style="width:18px; height:2px; background:#3f3f46;"></span><span style="font-family:Geist Mono,monospace; font-size:18px; color:#5c5c5c;">2ª volta</span><span style="font-family:Geist Mono,monospace; font-size:18px; padding:5px 14px; border-radius:999px; border:1px solid; color:#5c5c5c; border-color:rgb(255 255 255 / 0.1);">ideia</span><span style="font-family:Geist Mono,monospace; font-size:18px; padding:5px 14px; border-radius:999px; border:1px solid; color:#5c5c5c; border-color:rgb(255 255 255 / 0.1);">desenvolvimento</span><span style="font-family:Geist Mono,monospace; font-size:18px; padding:5px 14px; border-radius:999px; border:1px solid; color:#5c5c5c; border-color:rgb(255 255 255 / 0.1);">resultados</span></div>
+<p class="eyebrow">06 · O sistema · desenvolvimento</p>
+<h2 class="titulo">Do gesto à ação</h2>
+<div style="display:flex; gap:56px; align-items:flex-start;">
+<table class="tabela surge" style="--i:0; width:820px; font-size:26px;">
+<tr><th style="width:36%">gesto</th><th>ação</th></tr>
+<tr><td>APONTAR</td><td>laser com mira: mostra nome e curiosidade, com voz</td></tr>
+<tr><td>PINÇA ou PUNHO</td><td>segura, até de longe; girar o pulso gira</td></tr>
+<tr><td>ABERTA</td><td>solta; com velocidade, arremessa</td></tr>
+<tr><td>duas mãos</td><td>afastar abre a vista explodida ou muda o tamanho</td></tr>
+<tr><td>apontar o vazio 3 s</td><td>reinicia a cena (as duas mãos)</td></tr>
+</table>
+<div style="display:flex; flex-direction:column; gap:18px; flex:1;">
+<p class="pequeno surge" style="--i:1">pinça geométrica, calibrada por pessoa</p>
+<p class="surge" style="--i:1; font-family:'Geist Mono',monospace; font-size:26px; color:#f5f5f5; background:#0d0d0d; border:1px solid rgb(255 255 255 / 0.12); border-radius:12px; padding:14px 20px;">r = ‖p₄ − p₈‖ / ‖p₀ − p₉‖<br>fecha r &lt; 0,30 · abre r &gt; 0,45</p>
+<p class="pequeno surge" style="--i:2">laser como no Meta Quest: do ombro estimado, passando pela mão</p>
+<p class="surge" style="--i:2; font-family:'Geist Mono',monospace; font-size:26px; color:#f5f5f5; background:#0d0d0d; border:1px solid rgb(255 255 255 / 0.12); border-radius:12px; padding:14px 20px;">raio(t) = ombro + t · d<br>d = (mão − ombro) / ‖mão − ombro‖</p>
+<p class="pequeno surge" style="--i:3">mira: cone de 12° só ao apontar · segura o alvo por 0,3 s</p>
+</div>
+</div>
+<aside>Sistema (1 min). O modelo diz o gesto; a interação transforma em ação. A pinça usa geometria com histerese (abre e fecha em limiares diferentes) para não piscar; o laser sai do ombro porque o raio do dedo treme muito.</aside>
+</section></div>
+<div class="quadro"><section id="s-dev2" class="escuro">
+<div style="position:absolute; top:52px; right:128px; display:flex; gap:8px; align-items:center;"><span style="font-family:Geist Mono,monospace; font-size:18px; padding:5px 14px; border-radius:999px; border:1px solid; color:#f5f5f5; border-color:rgb(255 255 255 / 0.28);">ideia</span><span style="font-family:Geist Mono,monospace; font-size:18px; padding:5px 14px; border-radius:999px; border:1px solid; color:#f5f5f5; border-color:rgb(255 255 255 / 0.28);">testes</span><span style="font-family:Geist Mono,monospace; font-size:18px; padding:5px 14px; border-radius:999px; border:1px solid; color:#f5f5f5; border-color:rgb(255 255 255 / 0.28);">desenvolvimento</span><span style="font-family:Geist Mono,monospace; font-size:18px; padding:5px 14px; border-radius:999px; border:1px solid; color:#f5f5f5; border-color:rgb(255 255 255 / 0.28);">resultados</span><span style="width:18px; height:2px; background:#3f3f46;"></span><span style="font-family:Geist Mono,monospace; font-size:18px; color:#5c5c5c;">2ª volta</span><span style="font-family:Geist Mono,monospace; font-size:18px; padding:5px 14px; border-radius:999px; border:1px solid; color:#f5f5f5; border-color:rgb(255 255 255 / 0.28);">ideia</span><span style="font-family:Geist Mono,monospace; font-size:18px; padding:5px 14px; border-radius:999px; border:1px solid; background:#9bdcff; color:#000; border-color:#9bdcff;">desenvolvimento</span><span style="font-family:Geist Mono,monospace; font-size:18px; padding:5px 14px; border-radius:999px; border:1px solid; color:#5c5c5c; border-color:rgb(255 255 255 / 0.1);">resultados</span></div>
+<p class="eyebrow">06 · O sistema · desenvolvimento · AR e VR</p>
+<div style="display:flex; gap:48px; align-items:center; flex:1;">
+<div style="display:flex; flex-direction:column; gap:16px; width:880px;">
+<div class="surge" style="--i:0;"><svg viewBox="0 0 860 520" width="860" height="520" xmlns="http://www.w3.org/2000/svg" font-family="Geist Mono, monospace">
+<rect x="40" y="170" width="120" height="210" rx="18" fill="#0d0d0d" stroke="#8a8a8a" stroke-width="3"/><circle cx="100" cy="195" r="9" fill="#9bdcff"/>
+<text x="100" y="420" fill="#8a8a8a" font-size="22" text-anchor="middle">câmera</text>
+<path d="M100 195 L800 40 M100 195 L800 470" stroke="#3f3f46" stroke-width="2" stroke-dasharray="6 8"/>
+<line x1="330" y1="120" x2="330" y2="380" stroke="#9bdcff" stroke-width="3"/><text x="330" y="105" fill="#9bdcff" font-size="22" text-anchor="middle">imagem (pᵢ)</text>
+<g transform="translate(560 250)"><circle r="8" fill="#f5f5f5"/><circle cx="-28" cy="-60" r="6" fill="#f5f5f5"/><circle cx="0" cy="-74" r="6" fill="#f5f5f5"/><circle cx="26" cy="-66" r="6" fill="#f5f5f5"/><circle cx="46" cy="-44" r="6" fill="#f5f5f5"/><circle cx="-50" cy="-20" r="6" fill="#f5f5f5"/>
+<path d="M0 0 L-28 -60 M0 0 L0 -74 M0 0 L26 -66 M0 0 L46 -44 M0 0 L-50 -20" stroke="#8a8a8a" stroke-width="3"/></g>
+<text x="560" y="300" fill="#f5f5f5" font-size="22" text-anchor="middle">mão (Wᵢ, em metros)</text>
+<line x1="100" y1="470" x2="560" y2="470" stroke="#9bdcff" stroke-width="2"/><text x="330" y="500" fill="#9bdcff" font-size="24" text-anchor="middle">d = distância da mão</text>
+<rect x="680" y="330" width="150" height="70" rx="8" fill="#0b2633" stroke="#9bdcff" stroke-width="2"/><text x="755" y="372" fill="#9bdcff" font-size="22" text-anchor="middle">âncora</text><text x="755" y="430" fill="#8a8a8a" font-size="20" text-anchor="middle">mesa no mundo</text>
+</svg></div>
+<p class="surge" style="--i:4; font-family:'Geist Mono',monospace; font-size:26px; color:#f5f5f5; background:#0d0d0d; border:1px solid rgb(255 255 255 / 0.12); border-radius:12px; padding:14px 20px;">d = argmin Σ ‖pᵢ − f·Wᵢ/d‖²</p>
+</div>
+<div style="display:flex; flex-direction:column; gap:24px; flex:1;">
+<h2 style="font-size:52px; line-height:1.1; letter-spacing:-0.04em;">O celular vira a janela</h2>
+<p class="corpo surge" style="--i:1"><b>AR</b><br><span style="color:#8a8a8a">WebXR + ARCore: objetos presos a uma âncora no mundo, dá para andar até eles</span></p>
+<p class="corpo surge" style="--i:2"><b>VR</b><br><span style="color:#8a8a8a">o mesmo rastreamento, com fundo virtual</span></p>
+<div class="surge" style="--i:3; display:flex; gap:18px; align-items:center;"><img src="img/a65ff0b40deff70b705c3ebdfde8614d.jpg" alt="Google Cardboard" style="width:130px; height:110px; object-fit:cover; border-radius:12px; background:#fff;"><p class="corpo"><b>Cardboard</b><br><span style="color:#8a8a8a">tela dividida, mãos livres</span></p></div>
+</div></div>
+<aside>Desenvolvimento (1 min). A mão é posta em metros: o MediaPipe dá a forma real dela (Wᵢ) e o desenho na imagem (pᵢ); por mínimos quadrados achamos a distância d em que um vira o outro. Com o ARCore, a cena fica numa âncora no mundo real.</aside>
+</section></div>
+<div class="quadro"><section id="s-result2" class="escuro">
+<div style="position:absolute; top:52px; right:128px; display:flex; gap:8px; align-items:center;"><span style="font-family:Geist Mono,monospace; font-size:18px; padding:5px 14px; border-radius:999px; border:1px solid; color:#f5f5f5; border-color:rgb(255 255 255 / 0.28);">ideia</span><span style="font-family:Geist Mono,monospace; font-size:18px; padding:5px 14px; border-radius:999px; border:1px solid; color:#f5f5f5; border-color:rgb(255 255 255 / 0.28);">testes</span><span style="font-family:Geist Mono,monospace; font-size:18px; padding:5px 14px; border-radius:999px; border:1px solid; color:#f5f5f5; border-color:rgb(255 255 255 / 0.28);">desenvolvimento</span><span style="font-family:Geist Mono,monospace; font-size:18px; padding:5px 14px; border-radius:999px; border:1px solid; color:#f5f5f5; border-color:rgb(255 255 255 / 0.28);">resultados</span><span style="width:18px; height:2px; background:#3f3f46;"></span><span style="font-family:Geist Mono,monospace; font-size:18px; color:#5c5c5c;">2ª volta</span><span style="font-family:Geist Mono,monospace; font-size:18px; padding:5px 14px; border-radius:999px; border:1px solid; color:#f5f5f5; border-color:rgb(255 255 255 / 0.28);">ideia</span><span style="font-family:Geist Mono,monospace; font-size:18px; padding:5px 14px; border-radius:999px; border:1px solid; color:#f5f5f5; border-color:rgb(255 255 255 / 0.28);">desenvolvimento</span><span style="font-family:Geist Mono,monospace; font-size:18px; padding:5px 14px; border-radius:999px; border:1px solid; background:#9bdcff; color:#000; border-color:#9bdcff;">resultados</span></div>
+<p class="eyebrow">06 · O sistema · resultados finais</p>
+<div style="display:flex; gap:56px; align-items:center; flex:1;">
+<img class="figura surge" src="img/de5c55c7bb6784eb6c7d349926908e3c.png" alt="Menu do app publicado: modos Celular e Computador e os cenários Sistema Solar, Pomar, Fazenda, Oficina, Objetos 3D e Piscina de bolinhas" style="--i:0;width:820px;height:522px;object-fit:contain;background:#f5f5f5;border:4px solid #ffffff1f;border-radius:40px">
+<div style="display:grid; grid-template-columns:1fr 1fr; gap:22px; flex:1;">
+<div class="card surge" style="--i:1; padding:26px; gap:6px;"><p class="num num-ciano" style="font-size:76px;">0,95</p><p class="corpo">de precisão no celular</p></div>
+<div class="card surge" style="--i:2; padding:26px; gap:6px;"><p class="num" style="font-size:76px;">&lt; 1 ms</p><p class="corpo">em um modelo leve</p></div>
+<div class="card surge" style="--i:3; padding:26px; gap:6px;"><p class="num" style="font-size:76px;">6</p><p class="corpo">cenários educativos e de engenharia</p></div>
+</div>
+</div>
+<aside>Resultado (40 s). Um app publicado que usa o modelo treinado, em qualquer celular Android com Chrome ou num computador com webcam. 122 testes no app e 17 no pipeline de ML.</aside>
+</section></div>
+<div class="quadro"><section id="cap-07" class="destaque" style="flex-direction:row; align-items:center; gap:72px;">
+<div style="display:flex; flex-direction:column; gap:30px; flex:1;">
+<p class="eyebrow surge" style="--i:0">capítulo 07 de 08</p>
+<p class="surge" style="--i:1; font-family:Geist Mono,monospace; font-size:220px; line-height:0.85; letter-spacing:-0.06em; color:#9bdcff;">07</p>
+<h2 class="surge" style="--i:2; font-size:96px; line-height:1; letter-spacing:-0.05em;">Gravações</h2>
+<p class="subtitulo surge" style="--i:3; max-width:860px;">A ferramenta funcionando, gravada no celular e no computador.</p>
+
+</div>
+<div class="surge" style="--i:2; width:760px; height:760px; display:flex; align-items:center; justify-content:center;"><div style="width:760px; height:560px; border-radius:24px; border:1px solid rgb(255 255 255 / 0.12); background:#0d0d0d; display:flex; align-items:center; justify-content:center; position:relative; overflow:hidden;">
+<img src="img/4377afe12654417904900699594ab4b1.jpg" alt="" style="position:absolute; inset:0; width:100%; height:100%; object-fit:cover; filter:blur(18px) brightness(0.45);">
+<div style="position:relative; width:150px; height:150px; border-radius:50%; border:2px solid #9bdcff; display:flex; align-items:center; justify-content:center;"><div style="width:0; height:0; border-left:46px solid #9bdcff; border-top:30px solid transparent; border-bottom:30px solid transparent; margin-left:12px;"></div></div></div></div>
+<aside>Capítulo 7: sem demo ao vivo (o computador da sala não tem webcam); mostrar as gravações.</aside>
+</section></div>
+<div class="quadro"><section id="g-celular" class="escuro" style="padding:72px 128px; gap:24px; align-items:center; justify-content:center;">
+<div style="display:flex; justify-content:space-between; align-items:baseline; width:100%;"><p class="eyebrow">07 · Gravações · 1/3</p><p class="pequeno">gravado no aparelho · 1,7× mais rápido</p></div>
+<h2 style="font-size:52px; letter-spacing:-0.04em; align-self:flex-start;">Celular, modo VR: mirar, aprender, pegar de longe</h2>
+<img src="img/ccd603566279b845dd560709214007c8.gif" alt="Gravação no celular em modo VR: o laser sai da mão, mira o caminhão, abre o cartão de informação e a pinça pega o objeto de longe" style="width:1664px; height:663px; object-fit:contain; background:#000; border-radius:16px; border:1px solid rgb(255 255 255 / 0.12);">
+<aside>Gravado no Samsung Galaxy, no Chrome. Laser saindo do ombro, cartão com voz, pegar de longe.</aside>
+</section></div>
+<div class="quadro"><section id="g-planetas" class="escuro" style="padding:72px 128px; gap:24px; align-items:center; justify-content:center;">
+<div style="display:flex; justify-content:space-between; align-items:baseline; width:100%;"><p class="eyebrow">07 · Gravações · 2/3</p><p class="pequeno">computador · mãos sintéticas</p></div>
+<h2 style="font-size:52px; letter-spacing:-0.04em; align-self:flex-start;">Sistema Solar: segurar, girar, ler a curiosidade</h2>
+<img src="img/00ed8624a7c18ff7d361d6ff32a29423.gif" alt="Sistema Solar no computador: a mão segura e gira os planetas e o cartão mostra uma curiosidade" style="width:1080px; height:720px; object-fit:contain; background:#000; border-radius:16px; border:1px solid rgb(255 255 255 / 0.12);">
+<aside>Cenário infantil: cada planeta tem nome e curiosidade, falados em voz alta.</aside>
+</section></div>
+<div class="quadro"><section id="g-oficina" class="escuro" style="padding:72px 128px; gap:24px; align-items:center; justify-content:center;">
+<div style="display:flex; justify-content:space-between; align-items:baseline; width:100%;"><p class="eyebrow">07 · Gravações · 3/3</p><p class="pequeno">computador · mãos sintéticas</p></div>
+<h2 style="font-size:52px; letter-spacing:-0.04em; align-self:flex-start;">Oficina: abrir o redutor com as duas mãos</h2>
+<img src="img/dc5162b096e4e96e67bb11a6b8f94512.gif" alt="Oficina: duas pinças afastam e abrem o redutor em vista explodida; mirar a coroa e o pinhão mostra o nome e a função" style="width:930px; height:720px; object-fit:contain; background:#000; border-radius:16px; border:1px solid rgb(255 255 255 / 0.12);">
+<aside>Cenário de engenharia: duas pinças afastando abrem a vista explodida; mirar cada peça mostra a função.</aside>
+</section></div>
+<div class="quadro"><section id="cap-08" class="destaque" style="flex-direction:row; align-items:center; gap:72px;">
+<div style="display:flex; flex-direction:column; gap:30px; flex:1;">
+<p class="eyebrow surge" style="--i:0">capítulo 08 de 08</p>
+<p class="surge" style="--i:1; font-family:Geist Mono,monospace; font-size:220px; line-height:0.85; letter-spacing:-0.06em; color:#9bdcff;">08</p>
+<h2 class="surge" style="--i:2; font-size:96px; line-height:1; letter-spacing:-0.05em;">Conclusão</h2>
+<p class="subtitulo surge" style="--i:3; max-width:860px;">O que ficou pronto, o que aprendemos e o que vem depois.</p>
+
+</div>
+<div class="surge" style="--i:2; width:760px; height:760px; display:flex; align-items:center; justify-content:center;"><img src="img/da079cd7aa68c58096a4b4ce0efdaaba.webp" alt="Engrenagens de latão de uma máquina" style="width:760px; height:640px; object-fit:cover; object-position:50% 50%; border-radius:20px; background:#000; border:1px solid rgb(255 255 255 / 0.12);"></div>
+<aside>Capítulo 8.</aside>
+</section></div>
+<div class="quadro"><section id="proximos" class="escuro">
+<p class="eyebrow">08 · Conclusão</p>
+<h2 class="titulo">O que fizemos e o que vem depois</h2>
+<div style="display:flex; gap:40px; margin-top:12px;">
+<div class="card surge" style="--i:0;border-color:var(--acento);gap:22px;min-width:0;width:1000px;flex:0 0 auto;translate:332px 70px;box-sizing:border-box">
+<p style="font-family:Geist Mono,monospace; font-size:24px; color:#9bdcff;">o que conseguimos</p>
+<p class="corpo" style="color:#f5f5f5;">Mexer em objetos 3D com as próprias mãos, usando só a câmera do PC ou do celular.</p>
+<p class="corpo" style="color:#8a8a8a;">Um modelo leve, que reconhece 5 gestos e roda no navegador.</p>
+<p class="corpo" style="color:#8a8a8a;">Gravando os nossos próprios gestos, o acerto subiu de <b>0,76 para 0,91</b> no PC e de <b>0,72 para 0,95</b> no celular.</p>
+</div>
+</div>
+<aside>Fechar (30 s). O que funcionou: o app inteiro roda no navegador, sem servidor, e a coleta própria resolveu a queda na câmera real. O limite honesto: os dados próprios são só do autor, então ainda não sabemos como vai com outras pessoas; o mesmo código já está pronto para validar por pessoa quando houver voluntários.</aside>
+</section></div>
+<div class="quadro"><section id="fim" class="destaque" style="flex-direction:row; align-items:center; gap:96px;">
+<div style="display:flex; flex-direction:column; gap:40px; flex:1;">
+<h2 style="font-size:130px; line-height:1; letter-spacing:-0.05em;">Obrigado</h2>
+<div style="display:flex; gap:16px; flex-wrap:wrap;">
+<p class="chip">github.com/ifsc-sj-projetos-ia/2026-2-holograma-virtual</p>
+<p class="chip">holograma-virtual.nicolasarthur.dev</p>
+</div>
+</div>
+<div class="surge" style="--i:1; display:flex; flex-direction:column; align-items:center; gap:22px;">
+<div style="background:#ffffff; border-radius:28px; padding:22px; box-shadow:0 0 0 1px rgb(155 220 255 / 0.5), 0 0 80px rgb(155 220 255 / 0.18);">
+<img src="img/234a1c0ecc3eeec7faef60382da0d393.svg" alt="QR code para holograma-virtual.nicolasarthur.dev" style="display:block;image-rendering:pixelated;width:553px;height:515px;flex:0 0 auto;box-sizing:border-box">
+</div>
+<p style="font-family:Geist Mono,monospace; font-size:24px; color:#9bdcff;">Experimente!</p>
+</div>
+<aside>Mostrar o QR: quem quiser pode abrir o site no celular e testar na hora. Perguntas prováveis: por que não CNN nas imagens; o 98,8% é bom demais? (é no domínio da HaGRID); privacidade (nenhuma imagem sai do aparelho).</aside>
+</section></div>
+</main>
+<nav id="barra" aria-label="Navegação dos slides">
+<button type="button" id="ant" aria-label="Slide anterior">←</button>
+<span id="cont">1 / 38</span>
+<button type="button" id="prox" aria-label="Próximo slide">→</button>
+<button type="button" id="tela" aria-label="Tela cheia">tela cheia</button>
+</nav>
+<script>
+(() => {
+  const slides = [...document.querySelectorAll('#palco > .quadro')];
+  const cont = document.getElementById('cont');
+  let atual = 0;
+  function escala() {
+    const s = Math.min(innerWidth / 1920, innerHeight / 1080);
+    for (const el of slides) el.style.transform = `translate(-50%, -50%) scale(${s})`;
+  }
+  function ir(n) {
+    atual = Math.max(0, Math.min(slides.length - 1, n));
+    slides.forEach((el, i) => el.classList.toggle('ativo', i === atual));
+    cont.textContent = `${atual + 1} / ${slides.length}`;
+    history.replaceState(null, '', '#' + (atual + 1));
+  }
+  addEventListener('resize', escala);
+  addEventListener('hashchange', () => { const n = parseInt(location.hash.slice(1), 10); if (n && n - 1 !== atual) ir(n - 1); });
+  addEventListener('keydown', (e) => {
+    if (['ArrowRight', 'PageDown', ' ', 'Enter'].includes(e.key)) { e.preventDefault(); ir(atual + 1); }
+    else if (['ArrowLeft', 'PageUp', 'Backspace'].includes(e.key)) { e.preventDefault(); ir(atual - 1); }
+    else if (e.key === 'Home') ir(0);
+    else if (e.key === 'End') ir(slides.length - 1);
+    else if (e.key === 'f' || e.key === 'F') telaCheia();
+  });
+  function telaCheia() {
+    if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen?.();
+  }
+  document.getElementById('ant').onclick = () => ir(atual - 1);
+  document.getElementById('prox').onclick = () => ir(atual + 1);
+  document.getElementById('tela').onclick = telaCheia;
+  document.getElementById('palco').addEventListener('click', (e) => {
+    if (e.target.closest('a, button')) return;
+    ir(e.clientX < innerWidth / 3 ? atual - 1 : atual + 1);
+  });
+  let x0 = null;
+  addEventListener('touchstart', (e) => { x0 = e.touches[0].clientX; }, { passive: true });
+  addEventListener('touchend', (e) => {
+    if (x0 === null) return;
+    const dx = e.changedTouches[0].clientX - x0; x0 = null;
+    if (Math.abs(dx) > 40) ir(atual + (dx < 0 ? 1 : -1));
+  });
+  escala();
+  ir((parseInt(location.hash.slice(1), 10) || 1) - 1);
+})();
+</script>
+</body>
+</html>

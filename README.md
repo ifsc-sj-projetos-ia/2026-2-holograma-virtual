@@ -15,7 +15,7 @@ Segure, gire, arremesse e redimensione objetos 3D **com as próprias mãos**: no
 
 <p align="center">
   <b><a href="https://holograma-virtual.nicolasarthur.dev">Abrir a demo</a></b> ·
-  <a href="https://claude.ai/artifact/KU682vUwe8CTiY7ScqgHgj">Slides</a> ·
+  <a href="https://holograma-virtual.nicolasarthur.dev/apresentacao">Slides</a> ·
   <a href="docs/06_apresentacao.md">Roteiro da apresentação</a> ·
   <a href="https://colab.research.google.com/github/ifsc-sj-projetos-ia/2026-2-holograma-virtual/blob/main/notebooks/holograma_colab.ipynb">Notebook no Colab</a>
 </p>
